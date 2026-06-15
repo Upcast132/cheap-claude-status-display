@@ -1,0 +1,18 @@
+#include "layout.h"
+#include <ArduinoJson.h>
+bool inBounds(const Widget& w){
+  return w.x>=0 && w.y>=0 && w.w>0 && w.h>0 && w.x+w.w<=SCREEN_W && w.y+w.h<=SCREEN_H;
+}
+bool parseLayout(const std::string& json, std::vector<Widget>& out){
+  JsonDocument doc;
+  if (deserializeJson(doc, json)) return false;
+  out.clear();
+  for (JsonObjectConst o : doc["widgets"].as<JsonArrayConst>()){
+    Widget w;
+    w.id=std::string(o["id"]|""); w.type=std::string(o["type"]|"");
+    w.x=o["x"]|0; w.y=o["y"]|0; w.w=o["w"]|0; w.h=o["h"]|0;
+    if (o["options"].is<JsonObjectConst>()){ std::string s; serializeJson(o["options"], s); w.opt=s; }
+    out.push_back(w);
+  }
+  return true;
+}
