@@ -1,0 +1,7 @@
+{
+  "sessions": [
+    { "sessionId": "proj-a", "lastActivity": "2026-06-14", "totalTokens": 900000 },
+    { "sessionId": "proj-b", "lastActivity": "2026-06-14", "totalTokens": 300000 },
+    { "sessionId": "proj-c", "lastActivity": "2026-06-12", "totalTokens": 50000 }
+  ]
+}

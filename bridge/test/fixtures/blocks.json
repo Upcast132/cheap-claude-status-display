@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    { "id": "b1", "startTime": "2026-06-14T10:00:00.000Z", "endTime": "2026-06-14T15:00:00.000Z",
+      "actualEndTime": "2026-06-14T12:30:00.000Z", "isActive": true, "isGap": false,
+      "totalTokens": 1200000, "costUSD": 5.2 },
+    { "id": "b0", "startTime": "2026-06-14T03:00:00.000Z", "endTime": "2026-06-14T08:00:00.000Z",
+      "isActive": false, "isGap": false, "totalTokens": 300000, "costUSD": 1.1 }
+  ]
+}
