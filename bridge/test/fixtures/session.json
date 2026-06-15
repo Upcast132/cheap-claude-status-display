@@ -1,7 +1,8 @@
 {
-  "sessions": [
-    { "sessionId": "proj-a", "lastActivity": "2026-06-14", "totalTokens": 900000 },
-    { "sessionId": "proj-b", "lastActivity": "2026-06-14", "totalTokens": 300000 },
-    { "sessionId": "proj-c", "lastActivity": "2026-06-12", "totalTokens": 50000 }
-  ]
+  "session": [
+    { "period": "05357370-9c52-4d4e-964d-73e4ef12772c", "metadata": { "lastActivity": "2026-06-14T20:43:51.732Z" }, "totalTokens": 900000 },
+    { "period": "1a2b3c4d-0000-0000-0000-000000000002", "metadata": { "lastActivity": "2026-06-14T09:10:00.000Z" }, "totalTokens": 300000 },
+    { "period": "1a2b3c4d-0000-0000-0000-000000000003", "metadata": { "lastActivity": "2026-06-12T11:00:00.000Z" }, "totalTokens": 50000 }
+  ],
+  "totals": { "totalTokens": 1250000 }
 }
