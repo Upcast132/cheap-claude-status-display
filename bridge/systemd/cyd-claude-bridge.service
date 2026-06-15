@@ -1,0 +1,16 @@
+[Unit]
+Description=CYD Claude Bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/cyd-claude-monitor/bridge
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=5
+Environment=PORT=8787
+Environment=POLL_SECONDS=60
+# Token opcional: Environment=TOKEN=tu-token
+
+[Install]
+WantedBy=default.target
