@@ -65,3 +65,16 @@ export function parseUsage(dailyJson, { today, weekDays = 7 } = {}) {
       : { id: null, display: '—', share: 0 },
   };
 }
+
+export function activeBlockReset(blocksJson) {
+  const active = (blocksJson.blocks ?? []).find((b) => b.isActive && !b.isGap);
+  if (!active || !active.endTime) return { available: false };
+  return { ends_at: active.endTime, available: true };
+}
+
+// ccusage usa la clave `session` (singular) y la fecha en metadata.lastActivity (timestamp ISO).
+export function sessionsToday(sessionJson, today) {
+  return (sessionJson.session ?? []).filter(
+    (s) => (s.metadata?.lastActivity || '').slice(0, 10) === today
+  ).length;
+}
