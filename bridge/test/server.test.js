@@ -33,3 +33,21 @@ test('sin datos aún → 503', async () => {
   assert.equal(r.status, 503);
   srv.close();
 });
+
+test('OPTIONS /data.json → 204 con CORS preflight', async () => {
+  const srv = createServer({ getData: () => ({ ok: 1 }) });
+  const port = await listen(srv);
+  const r = await fetch(`http://127.0.0.1:${port}/data.json`, { method: 'OPTIONS' });
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  assert.equal(r.headers.get('access-control-allow-methods'), 'GET, OPTIONS');
+  srv.close();
+});
+
+test('método no-GET → 405', async () => {
+  const srv = createServer({ getData: () => ({ ok: 1 }) });
+  const port = await listen(srv);
+  const r = await fetch(`http://127.0.0.1:${port}/data.json`, { method: 'POST' });
+  assert.equal(r.status, 405);
+  srv.close();
+});

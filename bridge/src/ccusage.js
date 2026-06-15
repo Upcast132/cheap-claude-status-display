@@ -54,7 +54,7 @@ export function parseUsage(dailyJson, { today, weekDays = 7 } = {}) {
       tokens: Number(todayRow.totalTokens) || 0,
       input: Number(todayRow.inputTokens) || 0,
       output: Number(todayRow.outputTokens) || 0,
-      cost_usd: Number(todayRow.totalCost) || 0,
+      cost_usd: Math.round((Number(todayRow.totalCost) || 0) * 100) / 100,
     },
     weekly: {
       tokens: sum(week, (r) => r.totalTokens),
@@ -62,7 +62,7 @@ export function parseUsage(dailyJson, { today, weekDays = 7 } = {}) {
     },
     top_model: topId
       ? { id: topId, display: displayName(topId), share: topVal / totalModelTokens }
-      : { id: null, display: '—', share: 0 },
+      : { id: null, display: '-', share: 0 },
   };
 }
 
