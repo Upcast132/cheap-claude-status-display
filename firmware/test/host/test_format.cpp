@@ -11,5 +11,12 @@ int main(){
   CHECK(fmtAgo(30) == "hace 30 s");
   CHECK(fmtAgo(125) == "hace 2 min");
   CHECK(fmtAgo(7200) == "hace 2 h");
+  // parseIsoUtc: ISO-8601 UTC → epoch (esperados calculados con Python)
+  CHECK_EQ(parseIsoUtc("2026-06-14T15:00:00Z"), 1781449200L);
+  CHECK_EQ(parseIsoUtc("2026-06-14T13:00:00.000Z"), 1781442000L);   // con milisegundos (Node toISOString)
+  CHECK_EQ(parseIsoUtc("1970-01-01T00:00:00Z"), 0L);
+  CHECK_EQ(parseIsoUtc("2000-02-29T12:30:45Z"), 951827445L);        // bisiesto
+  CHECK_EQ(parseIsoUtc(""), 0L);
+  CHECK_EQ(parseIsoUtc("no-es-fecha"), 0L);
   RUN_DONE();
 }

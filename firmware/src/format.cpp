@@ -16,6 +16,18 @@ std::string fmtCountdown(long s){
   if(s>=60){ snprintf(b,sizeof b,"%ldm",m); return b; }
   snprintf(b,sizeof b,"%lds",s); return b;
 }
+long parseIsoUtc(const std::string& iso){
+  int Y,M,D,h,m,s;
+  if(sscanf(iso.c_str(),"%d-%d-%dT%d:%d:%d",&Y,&M,&D,&h,&m,&s)!=6) return 0;
+  // días desde epoch (algoritmo days_from_civil); sin timegm porque newlib del ESP32 no lo trae
+  long y=Y - (M<=2);
+  long era=(y>=0? y : y-399)/400;
+  long yoe=y-era*400;
+  long doy=(153*(M+(M>2? -3: 9))+2)/5 + D-1;
+  long doe=yoe*365 + yoe/4 - yoe/100 + doy;
+  long days=era*146097 + doe - 719468;
+  return days*86400L + h*3600L + m*60L + s;
+}
 std::string fmtAgo(long s){
   char b[24];
   if(s<60){ snprintf(b,sizeof b,"hace %ld s",s); return b; }
