@@ -7,8 +7,9 @@
 #include "src/wifimgr.h"
 #include "src/bridge.h"
 #include "src/timekeeper.h"
+#include "src/webui.h"
 
-// F10/F11 — ciclo completo: WiFi → fetch del bridge → snapshot en LittleFS → render.
+// Ciclo completo: WiFi → fetch del bridge → snapshot en LittleFS → render.
 static BridgeCfg bridgeCfg;
 static std::vector<Widget> widgets;
 static ClaudeData data;
@@ -23,26 +24,36 @@ static void render() {
   renderWidgets(widgets, data, now, lastEpoch);
 }
 
-void setup() {
-  Serial.begin(115200);
-  displayBegin();
-  storeBegin();
-
+static std::string readConfig() {
   std::string cfg = storeRead("/config.json");
   if (cfg.empty()) {
     Serial.println("[main] sin /config.json; uso config.example.json");
     cfg = storeRead("/config.example.json");
   }
+  return cfg;
+}
+
+static void applyConfig(const std::string& cfg) {
   parseBridgeCfg(cfg, bridgeCfg);
   parseLayout(cfg, widgets);
+}
+
+void setup() {
+  Serial.begin(115200);
+  displayBegin();
+  storeBegin();
+
+  std::string cfg = readConfig();
+  applyConfig(cfg);
 
   std::vector<std::pair<std::string, std::string>> nets;
   parseWifiNets(cfg, nets);
   if (wifiConnectKnown(nets, 15000)) {
-    ntpBegin("<-03>3");   // Argentina; configurable por web más adelante (F12)
+    ntpBegin("<-03>3");   // Argentina; configurable por web más adelante
   } else {
     startCaptivePortal("CYD-Claude");
   }
+  webuiBegin();
 
   std::string cached;
   if (loadSnapshot(cached, lastEpoch) && parseData(cached, data)) {
@@ -55,6 +66,12 @@ void setup() {
 void loop() {
   captivePortalTick();
   gifTick();
+
+  if (webuiConfigDirty()) {
+    applyConfig(readConfig());
+    render();
+    Serial.println("[main] config recargada desde la web");
+  }
 
   uint32_t ms = millis();
   if (lastFetchMs == 0 || ms - lastFetchMs >= (uint32_t)bridgeCfg.pollSeconds * 1000) {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYD Claude Monitor</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.4 system-ui, sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 16px; }
+  h1 { font-size: 18px; color: #58a6ff; margin: 0 0 12px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .muted { color: #8b949e; font-size: 13px; }
+  code { color: #7ee787; }
+</style>
+</head>
+<body>
+  <h1>CYD Claude Monitor</h1>
+  <div class="card">
+    <div id="status" class="muted">cargando estado…</div>
+  </div>
+  <div class="card">
+    <div class="muted">El editor de layout se agrega en la próxima versión. Config actual:</div>
+    <pre id="config" class="muted" style="white-space: pre-wrap; word-break: break-all;"></pre>
+  </div>
+<script>
+async function load() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    document.getElementById('status').innerHTML =
+      `versión <code>${s.version}</code> · IP <code>${s.ip}</code> · ` +
+      `LittleFS libre <code>${(s.fs_free/1024).toFixed(0)} KB</code> de ${(s.fs_total/1024).toFixed(0)} KB`;
+  } catch (e) { document.getElementById('status').textContent = 'no pude leer /api/status'; }
+  try {
+    const c = await (await fetch('/api/config')).text();
+    document.getElementById('config').textContent = c;
+  } catch (e) {}
+}
+load();
+</script>
+</body>
+</html>
