@@ -1,0 +1,20 @@
+{
+  "bridge": {
+    "host": "claude-bridge.local",
+    "ip": "",
+    "port": 8787,
+    "token": "",
+    "poll_seconds": 60
+  },
+  "display": { "brightness": 80, "theme": "dark", "rotation": 1 },
+  "reset_widget": { "prefer": "weekly", "fallback": "block5h" },
+  "widgets": [
+    { "id": "modelo", "type": "modelo_top", "x": 8, "y": 8, "w": 220, "h": 20, "visible": true },
+    { "id": "semanal", "type": "uso_semanal", "x": 8, "y": 54, "w": 220, "h": 24, "visible": true },
+    { "id": "diario", "type": "uso_diario", "x": 8, "y": 92, "w": 200, "h": 20, "visible": true },
+    { "id": "reset", "type": "reset_countdown", "x": 8, "y": 126, "w": 292, "h": 20, "visible": true },
+    { "id": "reloj", "type": "reloj", "x": 252, "y": 8, "w": 60, "h": 20, "visible": true },
+    { "id": "actualizacion", "type": "ultima_actualizacion", "x": 8, "y": 220, "w": 220, "h": 12, "visible": true }
+  ],
+  "wifi": []
+}

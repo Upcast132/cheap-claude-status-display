@@ -71,6 +71,7 @@ static void sendIndex(AsyncWebServerRequest* req) {
 
 static std::string readStoredConfig() {
   std::string config = storeRead("/config.json");
+  if (config.empty()) config = storeRead("/config.default.json");
   if (config.empty()) config = storeRead("/config.example.json");
   return config;
 }

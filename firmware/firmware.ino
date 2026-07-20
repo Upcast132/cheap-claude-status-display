@@ -26,10 +26,8 @@ static void render() {
 
 static std::string readConfig() {
   std::string cfg = storeRead("/config.json");
-  if (cfg.empty()) {
-    Serial.println("[main] sin /config.json; uso config.example.json");
-    cfg = storeRead("/config.example.json");
-  }
+  if (cfg.empty()) cfg = storeRead("/config.default.json");
+  if (cfg.empty()) cfg = storeRead("/config.example.json");
   return cfg;
 }
 
