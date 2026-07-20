@@ -16,6 +16,10 @@ std::string fmtCountdown(long s){
   if(s>=60){ snprintf(b,sizeof b,"%ldm",m); return b; }
   snprintf(b,sizeof b,"%lds",s); return b;
 }
+std::string fmtResetLabel(ResetPeriod period, bool hasEndsAt, long secondsRemaining){
+  const char* periodLabel = period==ResetPeriod::Weekly? "semana" : "bloque";
+  return std::string("Reset ")+periodLabel+" "+(hasEndsAt? fmtCountdown(secondsRemaining) : "—");
+}
 long parseIsoUtc(const std::string& iso){
   int Y,M,D,h,m,s;
   if(sscanf(iso.c_str(),"%d-%d-%dT%d:%d:%d",&Y,&M,&D,&h,&m,&s)!=6) return 0;

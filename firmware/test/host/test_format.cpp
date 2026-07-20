@@ -8,6 +8,10 @@ int main(){
   CHECK(fmtCountdown((3*24+4)*3600) == "3d 4h");
   CHECK(fmtCountdown(45) == "45s");
   CHECK(fmtCountdown(-10) == "ahora");
+  CHECK(fmtResetLabel(ResetPeriod::Block5h, true, 4*3600+45*60) == "Reset bloque 4h 45m");
+  CHECK(fmtResetLabel(ResetPeriod::Weekly, true, (3*24+4)*3600) == "Reset semana 3d 4h");
+  CHECK(fmtResetLabel(ResetPeriod::Block5h, false, 0) == "Reset bloque —");
+  CHECK(fmtResetLabel(ResetPeriod::Block5h, true, -10) == "Reset bloque ahora");
   CHECK(fmtAgo(30) == "hace 30 s");
   CHECK(fmtAgo(125) == "hace 2 min");
   CHECK(fmtAgo(7200) == "hace 2 h");
