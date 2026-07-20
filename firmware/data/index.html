@@ -451,8 +451,26 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     padding: 0 10px 10px;
+  }
+
+  .row-buttons,
+  .order-controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .row-buttons {
+    margin-left: auto;
+  }
+
+  .order-button {
+    min-width: 44px;
+    padding: 7px 10px;
+    color: var(--phosphor);
+    font-family: var(--utility);
+    font-weight: 800;
   }
 
   .visible-control {
@@ -479,6 +497,13 @@
     margin: -3px 10px 10px;
     color: var(--danger);
     font-size: 11px;
+  }
+
+  .invalid-widget-copy {
+    margin: 0;
+    padding: 12px 10px;
+    color: var(--muted);
+    font-size: 12px;
   }
 
   .empty-state {
@@ -562,6 +587,8 @@
     }
 
     .type-field { grid-column: 1 / -1; }
+
+    .widget-actions { flex-wrap: wrap; }
 
     .save-bar {
       position: static;
@@ -845,6 +872,10 @@
     return "";
   }
 
+  function isWidgetObject(widget) {
+    return Boolean(widget) && typeof widget === "object" && !Array.isArray(widget);
+  }
+
   function geometryIsValid(widget) {
     return widgetError(widget) === "";
   }
@@ -857,6 +888,9 @@
     row.dataset.invalid = error ? "true" : "false";
     message.hidden = !error;
     message.textContent = error;
+    row.querySelectorAll("select, input").forEach(function (control) {
+      control.setAttribute("aria-invalid", error ? "true" : "false");
+    });
     return !error;
   }
 
@@ -882,8 +916,7 @@
       var row = widgetList.querySelector('[data-index="' + selectedIndex + '"]');
       if (row) {
         row.scrollIntoView({ block: "nearest" });
-        var firstControl = row.querySelector("select, input, button");
-        if (firstControl) firstControl.focus({ preventScroll: true });
+        row.focus({ preventScroll: true });
       }
     }
   }
@@ -954,11 +987,17 @@
     visibilityReadout.textContent =
       visibleCount + " visibles · " + widgets.length + " total";
 
-    if (selectedIndex < 0 || !widgets[selectedIndex]) {
+    if (selectedIndex < 0 || selectedIndex >= widgets.length) {
       selectionReadout.textContent = "Ningún widget seleccionado";
       return;
     }
     var selected = widgets[selectedIndex];
+    if (!isWidgetObject(selected)) {
+      selectionReadout.textContent =
+        "W" + String(selectedIndex + 1).padStart(2, "0") +
+        " · elemento inválido · no se dibuja";
+      return;
+    }
     var visibility = selected.visible === false ? " · oculto" : "";
     selectionReadout.textContent =
       displayString(selected.id) + " · x " + displayString(selected.x) +
@@ -994,8 +1033,93 @@
     return field;
   }
 
+  function widgetActionName(widget, index) {
+    if (isWidgetObject(widget) && typeof widget.id === "string" && widget.id)
+      return widget.id;
+    return "widget W" + String(index + 1).padStart(2, "0");
+  }
+
+  function moveWidget(index, offset) {
+    var target = index + offset;
+    if (target < 0 || target >= widgets.length) return;
+    var moved = widgets[index];
+    widgets.splice(index, 1);
+    widgets.splice(target, 0, moved);
+    config.widgets = widgets;
+    selectedIndex = target;
+    markDirty();
+    renderRows();
+    selectWidget(target, true);
+  }
+
+  function makeOrderControls(widget, index) {
+    var group = makeElement("div", "order-controls");
+    var name = widgetActionName(widget, index);
+    var up = makeElement("button", "order-button", "↑");
+    up.type = "button";
+    up.dataset.action = "move-up";
+    up.disabled = index === 0;
+    up.setAttribute("aria-label", "Mover " + name + " arriba");
+    up.title = "Mover arriba";
+    up.addEventListener("click", function (event) {
+      event.stopPropagation();
+      moveWidget(index, -1);
+    });
+
+    var down = makeElement("button", "order-button", "↓");
+    down.type = "button";
+    down.dataset.action = "move-down";
+    down.disabled = index === widgets.length - 1;
+    down.setAttribute("aria-label", "Mover " + name + " abajo");
+    down.title = "Mover abajo";
+    down.addEventListener("click", function (event) {
+      event.stopPropagation();
+      moveWidget(index, 1);
+    });
+    group.appendChild(up);
+    group.appendChild(down);
+    return group;
+  }
+
+  function deleteWidget(index) {
+    widgets.splice(index, 1);
+    config.widgets = widgets;
+    if (selectedIndex === index) selectedIndex = Math.min(index, widgets.length - 1);
+    else if (selectedIndex > index) selectedIndex -= 1;
+    markDirty();
+    renderRows();
+  }
+
+  function makeDeleteButton(widget, index) {
+    var button = makeElement("button", "delete-button", "Borrar");
+    button.type = "button";
+    button.setAttribute("aria-label", "Borrar " + widgetActionName(widget, index));
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      deleteWidget(index);
+    });
+    return button;
+  }
+
+  function finishWidgetRow(row, error, index) {
+    error.id = "widget-" + index + "-error";
+    error.setAttribute("aria-live", "polite");
+    row.appendChild(error);
+    row.querySelectorAll("select, input, button").forEach(function (control) {
+      control.setAttribute("aria-describedby", error.id);
+    });
+    row.addEventListener("focusin", function () {
+      selectWidget(index, false);
+    });
+    row.addEventListener("click", function () {
+      selectWidget(index, false);
+    });
+    return row;
+  }
+
   function makeWidgetRow(widget, index) {
     var row = makeElement("article", "widget-row");
+    row.tabIndex = -1;
     row.dataset.index = String(index);
     row.dataset.selected = index === selectedIndex ? "true" : "false";
     row.dataset.invalid = "false";
@@ -1006,12 +1130,39 @@
       "widget-index",
       "W" + String(index + 1).padStart(2, "0")
     );
-    var widgetName = makeElement("h3", "widget-name", typeLabel(widget && widget.type));
-    var widgetId = makeElement("code", "widget-id", displayString(widget && widget.id));
-    widgetId.title = displayString(widget && widget.id);
+    var widgetName = makeElement(
+      "h3",
+      "widget-name",
+      isWidgetObject(widget) ? typeLabel(widget.type) : "Widget inválido"
+    );
+    var widgetId = makeElement(
+      "code",
+      "widget-id",
+      isWidgetObject(widget) ? displayString(widget.id) : displayString(widget)
+    );
+    widgetId.title = widgetId.textContent;
     head.appendChild(widgetIndex);
     head.appendChild(widgetName);
     head.appendChild(widgetId);
+
+    var error = makeElement("p", "row-error");
+    error.hidden = true;
+    row.appendChild(head);
+
+    if (!isWidgetObject(widget)) {
+      row.appendChild(makeElement(
+        "p",
+        "invalid-widget-copy",
+        "Este elemento legado no se puede editar, pero sí reordenar o borrar."
+      ));
+      var invalidActions = makeElement("div", "widget-actions");
+      var invalidButtons = makeElement("div", "row-buttons");
+      invalidButtons.appendChild(makeOrderControls(widget, index));
+      invalidButtons.appendChild(makeDeleteButton(widget, index));
+      invalidActions.appendChild(invalidButtons);
+      row.appendChild(invalidActions);
+      return finishWidgetRow(row, error, index);
+    }
 
     var fields = makeElement("div", "widget-fields");
     var typeField = makeElement("label", "type-field");
@@ -1053,38 +1204,15 @@
     visibleLabel.appendChild(visibleInput);
     visibleLabel.appendChild(visibleText);
 
-    var deleteButton = makeElement("button", "delete-button", "Borrar");
-    deleteButton.type = "button";
-    deleteButton.setAttribute(
-      "aria-label",
-      "Borrar widget " + displayString(widget && widget.id)
-    );
-    deleteButton.addEventListener("click", function (event) {
-      event.stopPropagation();
-      widgets.splice(index, 1);
-      config.widgets = widgets;
-      if (selectedIndex === index) selectedIndex = Math.min(index, widgets.length - 1);
-      else if (selectedIndex > index) selectedIndex -= 1;
-      markDirty();
-      renderRows();
-    });
+    var rowButtons = makeElement("div", "row-buttons");
+    rowButtons.appendChild(makeOrderControls(widget, index));
+    rowButtons.appendChild(makeDeleteButton(widget, index));
     actions.appendChild(visibleLabel);
-    actions.appendChild(deleteButton);
+    actions.appendChild(rowButtons);
 
-    var error = makeElement("p", "row-error");
-    error.hidden = true;
-
-    row.appendChild(head);
     row.appendChild(fields);
     row.appendChild(actions);
-    row.appendChild(error);
-    row.addEventListener("focusin", function () {
-      selectWidget(index, false);
-    });
-    row.addEventListener("click", function () {
-      selectWidget(index, false);
-    });
-    return row;
+    return finishWidgetRow(row, error, index);
   }
 
   function renderRows() {
