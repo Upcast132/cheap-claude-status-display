@@ -3,8 +3,96 @@
 #include "format.h"
 #include <ctime>
 #include <cstdio>
+#include <LittleFS.h>
+#include <TJpg_Decoder.h>
+#include <AnimatedGIF.h>
 
 static uint32_t C(int r,int g,int b){ return gfx.color888(r,g,b); }
+
+// ---- imagen JPG (TJpg_Decoder) ----
+static bool jpgOut(int16_t x, int16_t y, uint16_t w, uint16_t h, uint16_t* bmp){
+  gfx.pushImage(x, y, w, h, bmp);
+  return true;
+}
+void drawImageWidget(const Widget& w, const char* path){
+  TJpgDec.setJpgScale(1);
+  TJpgDec.setSwapBytes(true);   // si los colores salen mal en la placa, probar false
+  TJpgDec.setCallback(jpgOut);
+  if (TJpgDec.drawFsJpg(w.x, w.y, path, LittleFS) != JDR_OK)
+    Serial.printf("[widgets] jpg no dibujado: %s\n", path);
+}
+
+// ---- gif animado (AnimatedGIF, bitbank2) ----
+// ponytail: un solo gif activo a la vez (el primero de la config); multi-gif cuando haga falta.
+static AnimatedGIF gif;
+static File gifFile;
+static int gifX0 = 0, gifY0 = 0;
+static bool gifActive = false;
+
+static void* gifOpen(const char* fname, int32_t* pSize){
+  gifFile = LittleFS.open(fname, "r");
+  if (!gifFile) return nullptr;
+  *pSize = gifFile.size();
+  return (void*)&gifFile;
+}
+static void gifClose(void* h){ ((File*)h)->close(); }
+static int32_t gifRead(GIFFILE* pF, uint8_t* buf, int32_t len){
+  File* f = (File*)pF->fHandle;
+  int32_t n = f->read(buf, len);
+  pF->iPos = f->position();
+  return n;
+}
+static int32_t gifSeek(GIFFILE* pF, int32_t pos){
+  File* f = (File*)pF->fHandle;
+  f->seek(pos);
+  pF->iPos = pos;
+  return pos;
+}
+static void gifDraw(GIFDRAW* pDraw){
+  static uint16_t line[SCREEN_W];
+  int iWidth = pDraw->iWidth;
+  if (iWidth + pDraw->iX + gifX0 > SCREEN_W) iWidth = SCREEN_W - pDraw->iX - gifX0;
+  if (iWidth <= 0) return;
+  int y = gifY0 + pDraw->iY + pDraw->y;
+  if (y >= SCREEN_H) return;
+  uint8_t* s = pDraw->pPixels;
+  uint16_t* pal = pDraw->pPalette;
+  if (pDraw->ucDisposalMethod == 2){   // restaurar a color de fondo
+    for (int x = 0; x < iWidth; x++)
+      if (s[x] == pDraw->ucTransparent) s[x] = pDraw->ucBackground;
+    pDraw->ucHasTransparency = 0;
+  }
+  if (pDraw->ucHasTransparency){
+    uint8_t ucT = pDraw->ucTransparent;
+    int i = 0;
+    while (i < iWidth){                // dibujar solo los tramos opacos
+      while (i < iWidth && s[i] == ucT) i++;
+      int start = i;
+      while (i < iWidth && s[i] != ucT){ line[i - start] = pal[s[i]]; i++; }
+      if (i > start) gfx.pushImage(gifX0 + pDraw->iX + start, y, i - start, 1, line);
+    }
+  } else {
+    for (int x = 0; x < iWidth; x++) line[x] = pal[s[x]];
+    gfx.pushImage(gifX0 + pDraw->iX, y, iWidth, 1, line);
+  }
+}
+void clearGifs(){
+  if (gifActive){ gif.close(); gifActive = false; }
+}
+void registerGif(const Widget& w, const char* path){
+  clearGifs();
+  gif.begin(GIF_PALETTE_RGB565_BE);   // BE + setSwapBytes(true) del panel; probar LE si los colores fallan
+  if (gif.open(path, gifOpen, gifClose, gifRead, gifSeek, gifDraw)){
+    gifX0 = w.x; gifY0 = w.y;
+    gifActive = true;
+  } else {
+    Serial.printf("[widgets] gif no abierto: %s\n", path);
+  }
+}
+void gifTick(){
+  if (!gifActive) return;
+  if (!gif.playFrame(false, nullptr)) gif.reset();   // volver a empezar al terminar
+}
 
 static void drawText(const Widget& w, const std::string& s, uint32_t col, int size=2){
   gfx.setTextColor(col); gfx.setTextSize(size); gfx.setCursor(w.x, w.y); gfx.print(s.c_str());
@@ -16,6 +104,7 @@ static void drawBar(const Widget& w, double frac){
 }
 
 void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now, long last){
+  clearGifs();
   gfx.fillScreen(C(13,17,23));
   for (const auto& w : ws){
     if(!inBounds(w)) continue;
@@ -34,7 +123,8 @@ void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now,
     }
     else if(t=="reloj"){ time_t tt=now; struct tm* lt=localtime(&tt); char b[8]; strftime(b,sizeof b,"%H:%M",lt); drawText(w,b,C(139,148,158)); }
     else if(t=="ultima_actualizacion") drawText(w, last? fmtAgo(now-last):"sin datos", C(139,148,158),1);
-    else if(t=="texto")        drawText(w, w.opt, C(201,209,217));
-    // imagen/gif → Task F8
+    else if(t=="texto")        drawText(w, optStr(w,"text"), C(201,209,217));
+    else if(t=="imagen"){ std::string p=optStr(w,"path"); if(!p.empty()) drawImageWidget(w, p.c_str()); }
+    else if(t=="gif")   { std::string p=optStr(w,"path"); if(!p.empty()) registerGif(w, p.c_str()); }
   }
 }
