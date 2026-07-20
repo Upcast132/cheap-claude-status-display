@@ -132,8 +132,33 @@ int main() {
   CHECK(std::string(replacedDoc["bridge"]["token"] | "") == newToken);
   CHECK(std::string(replacedDoc["wifi"][0]["pass"] | "") == newOfficePass);
 
-  CHECK(webconfigPrepare("{}", "{").error == WebConfigError::InvalidStoredConfig);
-  CHECK(webconfigPrepare("{}", "[]").error == WebConfigError::InvalidStoredConfig);
+  const std::string recoveryConfig =
+    R"({"bridge":{"port":9000,"poll_seconds":30},"display":{"brightness":55},"widgets":[]})";
+  WebConfigResult recoveredTruncated = webconfigPrepare(recoveryConfig, "{");
+  CHECK(recoveredTruncated.ok());
+  JsonDocument recoveredTruncatedDoc;
+  CHECK(!deserializeJson(recoveredTruncatedDoc, recoveredTruncated.json));
+  CHECK_EQ(recoveredTruncatedDoc["bridge"]["port"].as<int>(), 9000);
+  CHECK_EQ(recoveredTruncatedDoc["bridge"]["poll_seconds"].as<int>(), 30);
+  CHECK_EQ(recoveredTruncatedDoc["display"]["brightness"].as<int>(), 55);
+
+  WebConfigResult recoveredEmpty = webconfigPrepare("{}", "{");
+  CHECK(recoveredEmpty.ok());
+  JsonDocument recoveredEmptyDoc;
+  CHECK(!deserializeJson(recoveredEmptyDoc, recoveredEmpty.json));
+  CHECK(recoveredEmptyDoc.is<JsonObject>());
+
+  const std::string recoveryToken = "token-de-recuperacion";
+  const std::string recoveryPass = "clave-de-recuperacion";
+  const std::string recoveryWithSecrets =
+    R"({"bridge":{"token":")" + recoveryToken +
+    R"("},"wifi":[{"ssid":"nueva","pass":")" + recoveryPass + R"("}]})";
+  WebConfigResult recoveredWrongRoot = webconfigPrepare(recoveryWithSecrets, "[]");
+  CHECK(recoveredWrongRoot.ok());
+  JsonDocument recoveredWrongRootDoc;
+  CHECK(!deserializeJson(recoveredWrongRootDoc, recoveredWrongRoot.json));
+  CHECK(std::string(recoveredWrongRootDoc["bridge"]["token"] | "") == recoveryToken);
+  CHECK(std::string(recoveredWrongRootDoc["wifi"][0]["pass"] | "") == recoveryPass);
   CHECK(webconfigPrepare(R"({"wifi":[{"ssid":"nueva","pass":""}]})", "").ok());
 
   RUN_DONE();

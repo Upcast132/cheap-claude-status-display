@@ -16,7 +16,6 @@ enum class WebConfigError {
   InvalidJson,
   InvalidRoot,
   InvalidSchema,
-  InvalidStoredConfig,
   NoMemory,
 };
 

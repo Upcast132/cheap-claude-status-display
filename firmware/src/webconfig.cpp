@@ -137,14 +137,19 @@ WebConfigResult webconfigPrepare(const std::string& submittedJson,
     return {WebConfigError::InvalidSchema, "", validationError};
 
   JsonDocument storedDoc;
+  bool storedCanBeReused = false;
   if (storedJson.empty()) {
     storedDoc.to<JsonObject>();
   } else {
     DeserializationError storedError = deserializeJson(storedDoc, storedJson);
     if (storedError == DeserializationError::NoMemory)
       return {WebConfigError::NoMemory, "", "sin memoria para leer config almacenada"};
-    if (storedError || !storedDoc.is<JsonObject>())
-      return {WebConfigError::InvalidStoredConfig, "", "config almacenada invalida"};
+    if (storedError || !storedDoc.is<JsonObject>()) {
+      storedDoc.clear();
+      storedDoc.to<JsonObject>();
+    } else {
+      storedCanBeReused = true;
+    }
   }
 
   JsonObject submitted = doc.as<JsonObject>();
@@ -178,7 +183,7 @@ WebConfigResult webconfigPrepare(const std::string& submittedJson,
 
   std::string json;
   serializeJson(doc, json);
-  if (!storedJson.empty()) {
+  if (storedCanBeReused) {
     std::string storedCanonical;
     serializeJson(storedDoc, storedCanonical);
     if (json == storedCanonical)
