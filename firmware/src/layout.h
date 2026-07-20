@@ -2,7 +2,7 @@
 #include <string>
 #include <utility>
 #include <vector>
-struct Widget { std::string id, type; int x=0,y=0,w=0,h=0; std::string opt; };
+struct Widget { std::string id, type; int x=0,y=0,w=0,h=0; std::string opt; bool visible=true; };
 const int SCREEN_W=320, SCREEN_H=240;
 bool parseLayout(const std::string& configJson, std::vector<Widget>& out);
 bool inBounds(const Widget& w);

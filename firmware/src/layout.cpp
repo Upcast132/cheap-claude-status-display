@@ -40,6 +40,11 @@ bool parseLayout(const std::string& json, std::vector<Widget>& out){
   out.clear();
   for (JsonObjectConst o : doc["widgets"].as<JsonArrayConst>()){
     Widget w;
+    JsonVariantConst visible=o["visible"];
+    if (!visible.isUnbound()){
+      if (!visible.is<bool>()) return false;
+      w.visible=visible.as<bool>();
+    }
     w.id=std::string(o["id"]|""); w.type=std::string(o["type"]|"");
     w.x=o["x"]|0; w.y=o["y"]|0; w.w=o["w"]|0; w.h=o["h"]|0;
     if (o["options"].is<JsonObjectConst>()){ std::string s; serializeJson(o["options"], s); w.opt=s; }

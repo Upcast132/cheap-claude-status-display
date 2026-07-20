@@ -107,7 +107,7 @@ void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now,
   clearGifs();
   gfx.fillScreen(C(13,17,23));
   for (const auto& w : ws){
-    if(!inBounds(w)) continue;
+    if(!w.visible || !inBounds(w)) continue;
     const std::string& t=w.type;
     if(t=="uso_diario")        drawText(w, "Hoy "+fmtTokens(d.dailyTokens), C(201,209,217));
     else if(t=="uso_semanal"){ drawBar(w, d.limitAvailable? d.weeklyPct/100.0 : 0.5);

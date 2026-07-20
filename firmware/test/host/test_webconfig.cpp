@@ -45,6 +45,11 @@ int main() {
     R"({"bridge":{"port":1,"poll_seconds":3600},"widgets":[]})", "{}");
   CHECK(upperBounds.ok());
 
+  WebConfigResult visibleBoolean = webconfigPrepare(
+    R"({"widgets":[{"id":"hidden","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":false}]})",
+    "{}");
+  CHECK(visibleBoolean.ok());
+
   CHECK(webconfigPrepare("{", "{}").error == WebConfigError::InvalidJson);
   CHECK(webconfigPrepare("[]", "{}").error == WebConfigError::InvalidRoot);
   CHECK(webconfigRedact("{").error == WebConfigError::InvalidJson);
@@ -72,6 +77,9 @@ int main() {
   checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":0,"h":1}]})");
   checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":319,"y":0,"w":2,"h":1}]})");
   checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":239,"w":1,"h":2}]})");
+  checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":"false"}]})");
+  checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":0}]})");
+  checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":null}]})");
 
   std::string tooManyWidgets = R"({"widgets":[)";
   for (int i = 0; i < 33; i++) {

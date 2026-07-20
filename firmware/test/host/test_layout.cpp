@@ -17,6 +17,19 @@ int main(){
   CHECK(optStr(ws[3], "path") == "/gato.jpg");
   CHECK(optStr(ws[3], "no-existe") == "");
   CHECK(optStr(ws[0], "path") == "");   // widget sin options
+  // visible: true por defecto, false explícito y tipos inválidos rechazados
+  std::vector<Widget> visibility;
+  CHECK(parseLayout(R"({"widgets":[
+    {"id":"default","type":"texto","x":0,"y":0,"w":1,"h":1},
+    {"id":"hidden","type":"texto","x":1,"y":0,"w":1,"h":1,"visible":false}
+  ]})", visibility));
+  CHECK_EQ((int)visibility.size(), 2);
+  CHECK(visibility[0].visible);
+  CHECK(!visibility[1].visible);
+  CHECK(!parseLayout(R"({"widgets":[
+    {"id":"bad-visible","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":"false"}
+  ]})", visibility));
+  CHECK(!parseLayout("{", visibility));
   // parseWifiNets: redes {ssid,pass} del config.json
   const char* cfgWifi = R"({"wifi":[{"ssid":"casa","pass":"secreta"},{"ssid":"taller","pass":""}]})";
   std::vector<std::pair<std::string,std::string>> nets;

@@ -47,6 +47,9 @@ static const char* validateConfig(JsonObjectConst root) {
       JsonObjectConst widget = item.as<JsonObjectConst>();
       if (!isNonEmptyString(widget["id"]) || !isNonEmptyString(widget["type"]))
         return "cada widget requiere id y type no vacios";
+      JsonVariantConst visible = widget["visible"];
+      if (!visible.isUnbound() && !visible.is<bool>())
+        return "visible debe ser booleano";
       JsonVariantConst xValue = widget["x"];
       JsonVariantConst yValue = widget["y"];
       JsonVariantConst wValue = widget["w"];

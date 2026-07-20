@@ -3,39 +3,1362 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CYD Claude Monitor</title>
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="data:,">
+<title>Compositor de pantalla · CYD</title>
 <style>
-  :root { color-scheme: dark; }
-  body { font: 15px/1.4 system-ui, sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 16px; }
-  h1 { font-size: 18px; color: #58a6ff; margin: 0 0 12px; }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-  .muted { color: #8b949e; font-size: 13px; }
-  code { color: #7ee787; }
+  :root {
+    color-scheme: dark;
+    --chassis: #0b1016;
+    --panel: #121a23;
+    --panel-deep: #070b0f;
+    --bezel: #263443;
+    --phosphor: #6ee7f2;
+    --amber: #ffbd5c;
+    --ink: #e6edf3;
+    --muted: #92a2b2;
+    --danger: #ff7b72;
+    --display: "Arial Narrow", "Bahnschrift SemiCondensed", sans-serif;
+    --body: system-ui, sans-serif;
+    --utility: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--chassis); }
+
+  body {
+    min-width: 280px;
+    margin: 0;
+    background: var(--chassis);
+    color: var(--ink);
+    font: 15px/1.45 var(--body);
+  }
+
+  button,
+  input,
+  select { font: inherit; }
+
+  button,
+  select,
+  input { min-height: 44px; }
+
+  button {
+    border: 1px solid var(--bezel);
+    background: #18232e;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  button:hover:not(:disabled) {
+    border-color: var(--phosphor);
+    color: var(--phosphor);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--phosphor);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: fixed;
+    z-index: 20;
+    top: 8px;
+    left: 8px;
+    padding: 10px 14px;
+    background: var(--phosphor);
+    color: var(--chassis);
+    transform: translateY(-160%);
+  }
+
+  .skip-link:focus { transform: translateY(0); }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 86px;
+    padding: 16px clamp(16px, 4vw, 44px);
+    border-bottom: 1px solid var(--bezel);
+    background: #0e151d;
+  }
+
+  .eyebrow,
+  .section-kicker,
+  .field-label,
+  .screen-readout,
+  .save-state,
+  .widget-index,
+  .widget-id {
+    font-family: var(--utility);
+  }
+
+  .eyebrow,
+  .section-kicker {
+    margin: 0 0 3px;
+    color: var(--phosphor);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-stretch: condensed;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 4vw, 34px);
+    line-height: 1;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+
+  .telemetry {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 280px;
+  }
+
+  .telemetry-copy { text-align: right; }
+
+  .signal {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-family: var(--utility);
+    font-size: 12px;
+  }
+
+  .signal::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+  }
+
+  .signal[data-state="online"] { color: var(--phosphor); }
+  .signal[data-state="error"] { color: var(--danger); }
+
+  .device-meta {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-family: var(--utility);
+    font-size: 11px;
+  }
+
+  .reload-button {
+    min-width: 44px;
+    padding: 0 13px;
+    font-family: var(--utility);
+    font-size: 12px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(370px, .82fr);
+    gap: clamp(18px, 3vw, 34px);
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    padding: clamp(18px, 3vw, 36px);
+  }
+
+  .display-panel,
+  .inspector {
+    min-width: 0;
+    border: 1px solid var(--bezel);
+    background: var(--panel);
+  }
+
+  .display-panel {
+    align-self: start;
+    padding: clamp(14px, 2.5vw, 26px);
+  }
+
+  .inspector {
+    position: relative;
+    padding: clamp(14px, 2.5vw, 22px);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.1;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+
+  .section-copy {
+    max-width: 34ch;
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .grid-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--muted);
+    font-family: var(--utility);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .grid-control input,
+  .visible-control input {
+    width: 20px;
+    min-height: 20px;
+    accent-color: var(--phosphor);
+  }
+
+  .screen-bezel {
+    width: min(100%, 680px);
+    margin: 0 auto;
+    padding: clamp(9px, 2vw, 16px);
+    border: 2px solid #334556;
+    background: #080d12;
+    box-shadow: inset 0 0 0 1px #05080b, 0 12px 28px rgba(0, 0, 0, .28);
+  }
+
+  .screen {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 1px solid #314252;
+    background: var(--panel-deep);
+  }
+
+  .grid-layer[hidden] { display: none; }
+
+  .coordinate-labels {
+    fill: #6f8497;
+    font: 7px var(--utility);
+    pointer-events: none;
+  }
+
+  .preview-widget {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .preview-widget rect {
+    fill: rgba(110, 231, 242, .08);
+    stroke: var(--phosphor);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .preview-widget text {
+    fill: var(--ink);
+    font: 8px var(--utility);
+    pointer-events: none;
+  }
+
+  .preview-widget[data-selected="true"] rect {
+    fill: rgba(255, 189, 92, .14);
+    stroke: var(--amber);
+    stroke-width: 2;
+  }
+
+  .preview-widget[data-selected="true"] text { fill: var(--amber); }
+
+  .preview-widget:focus rect {
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+
+  .screen-readout {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 12px auto 0;
+    width: min(100%, 680px);
+    color: var(--amber);
+    font-size: 11px;
+  }
+
+  .screen-readout span:last-child {
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .screen-note {
+    width: min(100%, 680px);
+    margin: 10px auto 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .palette {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--bezel);
+    background: #0e151d;
+  }
+
+  .palette-label { min-width: 0; }
+
+  .field-label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  select,
+  input[type="number"] {
+    width: 100%;
+    border: 1px solid var(--bezel);
+    border-radius: 0;
+    background: #0b1219;
+    color: var(--ink);
+  }
+
+  select { padding: 8px 34px 8px 10px; }
+
+  input[type="number"] {
+    padding: 8px 6px;
+    color: var(--amber);
+    font-family: var(--utility);
+    font-size: 13px;
+  }
+
+  input:invalid,
+  select:invalid { border-color: var(--danger); }
+
+  .add-button {
+    align-self: end;
+    min-width: 104px;
+    padding: 8px 14px;
+    border-color: var(--phosphor);
+    background: var(--phosphor);
+    color: var(--chassis);
+    font-weight: 750;
+  }
+
+  .add-button:hover:not(:disabled) {
+    background: transparent;
+    color: var(--phosphor);
+  }
+
+  .editor-message {
+    min-height: 22px;
+    margin: 10px 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .editor-message[data-state="error"] { color: var(--danger); }
+  .editor-message[data-state="warning"] { color: var(--amber); }
+
+  .widget-list {
+    display: grid;
+    gap: 9px;
+  }
+
+  .widget-row {
+    border: 1px solid var(--bezel);
+    border-left: 3px solid var(--bezel);
+    background: #0e151d;
+  }
+
+  .widget-row[data-selected="true"] {
+    border-color: #735b33;
+    border-left-color: var(--amber);
+  }
+
+  .widget-row[data-invalid="true"] { border-right-color: var(--danger); }
+
+  .widget-row-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--bezel);
+  }
+
+  .widget-index {
+    color: var(--amber);
+    font-size: 11px;
+  }
+
+  .widget-name {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .widget-id {
+    max-width: 18ch;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .widget-fields {
+    display: grid;
+    grid-template-columns: minmax(128px, 2fr) repeat(4, minmax(52px, .7fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .widget-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 10px 10px;
+  }
+
+  .visible-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .delete-button {
+    min-width: 86px;
+    padding: 7px 12px;
+    color: var(--danger);
+  }
+
+  .delete-button:hover:not(:disabled) {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .row-error {
+    margin: -3px 10px 10px;
+    color: var(--danger);
+    font-size: 11px;
+  }
+
+  .empty-state {
+    padding: 24px 16px;
+    border: 1px dashed var(--bezel);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px solid var(--bezel);
+    background: rgba(14, 21, 29, .96);
+  }
+
+  .save-state {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .save-state[data-state="dirty"],
+  .save-state[data-state="warning"] { color: var(--amber); }
+  .save-state[data-state="error"] { color: var(--danger); }
+  .save-state[data-state="saved"] { color: var(--phosphor); }
+
+  .save-button {
+    min-width: 154px;
+    padding: 9px 16px;
+    border-color: var(--phosphor);
+    background: var(--phosphor);
+    color: var(--chassis);
+    font-weight: 800;
+  }
+
+  .save-button:hover:not(:disabled) {
+    background: transparent;
+    color: var(--phosphor);
+  }
+
+  .retry-button {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 880px) {
+    .topbar { align-items: flex-start; }
+    .workspace { grid-template-columns: 1fr; }
+    .display-panel { order: 1; }
+    .inspector { order: 2; }
+  }
+
+  @media (max-width: 590px) {
+    .topbar {
+      display: grid;
+      gap: 12px;
+      padding: 14px 16px;
+    }
+
+    .telemetry {
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .telemetry-copy { text-align: left; }
+    .workspace { padding: 12px; }
+    .section-head { align-items: flex-start; }
+    .palette { grid-template-columns: 1fr; }
+    .add-button { width: 100%; }
+
+    .widget-fields {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .type-field { grid-column: 1 / -1; }
+
+    .save-bar {
+      position: static;
+      grid-template-columns: 1fr;
+    }
+
+    .save-button { width: 100%; }
+    .screen-readout { display: grid; gap: 3px; }
+    .screen-readout span:last-child { text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after { scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
-  <h1>CYD Claude Monitor</h1>
-  <div class="card">
-    <div id="status" class="muted">cargando estado…</div>
+<a class="skip-link" href="#inspector">Ir al editor</a>
+<header class="topbar">
+  <div>
+    <p class="eyebrow">CYD · 320 × 240</p>
+    <h1>Compositor de pantalla</h1>
   </div>
-  <div class="card">
-    <div class="muted">El editor de layout se agrega en la próxima versión. Config actual (secretos ocultos):</div>
-    <pre id="config" class="muted" style="white-space: pre-wrap; word-break: break-all;"></pre>
+  <div class="telemetry" aria-live="polite">
+    <div class="telemetry-copy">
+      <div id="device-status" class="signal" data-state="loading">Conectando…</div>
+      <p id="device-meta" class="device-meta">Leyendo estado del dispositivo</p>
+    </div>
+    <button id="reload-button" class="reload-button" type="button" title="Recargar configuración">↻ Recargar</button>
   </div>
+</header>
+
+<main class="workspace">
+  <section class="display-panel" aria-labelledby="display-heading">
+    <header class="section-head">
+      <div>
+        <p class="section-kicker">Pantalla física</p>
+        <h2 id="display-heading">Vista 1:1</h2>
+        <p class="section-copy">Cada división menor equivale a 20 píxeles. Selecciona un bloque para localizar su fila.</p>
+      </div>
+      <label class="grid-control">
+        <input id="grid-toggle" type="checkbox" checked>
+        Cuadrícula
+      </label>
+    </header>
+
+    <div class="screen-bezel">
+      <svg id="preview" class="screen" viewBox="0 0 320 240" width="320" height="240"
+           role="img" aria-labelledby="preview-title preview-description">
+        <title id="preview-title">Vista previa del monitor CYD</title>
+        <desc id="preview-description">Rectángulos de widgets visibles colocados en coordenadas de 320 por 240 píxeles.</desc>
+        <defs>
+          <pattern id="minor-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M20 0H0V20" fill="none" stroke="#1b2935" stroke-width="1"/>
+          </pattern>
+          <pattern id="major-grid" width="80" height="60" patternUnits="userSpaceOnUse">
+            <path d="M80 0H0V60" fill="none" stroke="#324455" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="320" height="240" fill="#070b0f"/>
+        <g id="grid-layer" class="grid-layer" aria-hidden="true">
+          <rect width="320" height="240" fill="url(#minor-grid)"/>
+          <rect width="320" height="240" fill="url(#major-grid)"/>
+        </g>
+        <g id="preview-widgets"></g>
+        <g class="coordinate-labels" aria-hidden="true">
+          <text x="3" y="10">0</text>
+          <text x="80" y="10">80</text>
+          <text x="160" y="10">160</text>
+          <text x="240" y="10">240</text>
+          <text x="317" y="10" text-anchor="end">320</text>
+          <text x="3" y="62">60</text>
+          <text x="3" y="122">120</text>
+          <text x="3" y="182">180</text>
+          <text x="3" y="237">240</text>
+        </g>
+      </svg>
+    </div>
+    <div class="screen-readout" aria-live="polite">
+      <span id="selection-readout">Ningún widget seleccionado</span>
+      <span id="visibility-readout">0 visibles · 0 total</span>
+    </div>
+    <p class="screen-note">Los widgets ocultos no se dibujan en esta vista ni en el CYD.</p>
+  </section>
+
+  <section id="inspector" class="inspector" aria-labelledby="inspector-heading">
+    <header class="section-head">
+      <div>
+        <p class="section-kicker">Inspector</p>
+        <h2 id="inspector-heading">Widgets</h2>
+        <p class="section-copy">Ajusta tipo, posición y tamaño. Las demás opciones del config se conservan.</p>
+      </div>
+    </header>
+
+    <form id="layout-form">
+      <fieldset id="editor-controls" disabled>
+        <div class="palette">
+          <label class="palette-label" for="new-widget-type">
+            <span class="field-label">Agregar widget</span>
+            <select id="new-widget-type"></select>
+          </label>
+          <button id="add-button" class="add-button" type="button">+ Agregar</button>
+        </div>
+
+        <p id="editor-message" class="editor-message" data-state="loading" role="status" aria-live="polite">
+          Cargando configuración…
+        </p>
+        <div id="widget-list" class="widget-list" aria-busy="true"></div>
+
+        <div class="save-bar">
+          <span id="save-state" class="save-state" data-state="loading" aria-live="polite">Esperando configuración</span>
+          <button id="save-button" class="save-button" type="submit" disabled>Guardar y aplicar</button>
+        </div>
+      </fieldset>
+    </form>
+    <button id="retry-button" class="retry-button" type="button" hidden>Volver a intentar</button>
+  </section>
+</main>
+
 <script>
-async function load() {
-  try {
-    const s = await (await fetch('/api/status')).json();
-    document.getElementById('status').innerHTML =
-      `versión <code>${s.version}</code> · IP <code>${s.ip}</code> · ` +
-      `LittleFS libre <code>${(s.fs_free/1024).toFixed(0)} KB</code> de ${(s.fs_total/1024).toFixed(0)} KB`;
-  } catch (e) { document.getElementById('status').textContent = 'no pude leer /api/status'; }
-  try {
-    const c = await (await fetch('/api/config')).text();
-    document.getElementById('config').textContent = c;
-  } catch (e) {}
-}
-load();
+(function () {
+  "use strict";
+
+  var SCREEN_WIDTH = 320;
+  var SCREEN_HEIGHT = 240;
+  var MAX_WIDGETS = 32;
+  var MAX_CONFIG_BYTES = 16 * 1024;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  var TYPES = [
+    ["uso_diario", "Uso diario"],
+    ["uso_semanal", "Uso semanal"],
+    ["modelo_top", "Modelo principal"],
+    ["sesiones", "Sesiones"],
+    ["costo", "Costo"],
+    ["reset_countdown", "Cuenta regresiva"],
+    ["reloj", "Reloj"],
+    ["ultima_actualizacion", "Última actualización"],
+    ["texto", "Texto"],
+    ["imagen", "Imagen"],
+    ["gif", "GIF animado"]
+  ];
+
+  var PRESETS = {
+    uso_diario: { x: 8, y: 8, w: 200, h: 16 },
+    uso_semanal: { x: 8, y: 32, w: 220, h: 18 },
+    modelo_top: { x: 8, y: 56, w: 200, h: 16 },
+    sesiones: { x: 8, y: 80, w: 200, h: 16 },
+    costo: { x: 8, y: 104, w: 110, h: 16 },
+    reset_countdown: { x: 8, y: 128, w: 260, h: 16 },
+    reloj: { x: 252, y: 8, w: 60, h: 16 },
+    ultima_actualizacion: { x: 8, y: 220, w: 200, h: 12 },
+    texto: { x: 8, y: 152, w: 200, h: 16, options: { text: "Texto" } },
+    imagen: { x: 248, y: 56, w: 64, h: 64, options: { path: "/gato.jpg" } },
+    gif: { x: 248, y: 136, w: 48, h: 48, options: { path: "/pelota.gif" } }
+  };
+
+  var typeLabels = new Map(TYPES);
+  var config = null;
+  var widgets = [];
+  var selectedIndex = -1;
+  var dirty = false;
+  var saving = false;
+
+  var deviceStatus = document.getElementById("device-status");
+  var deviceMeta = document.getElementById("device-meta");
+  var reloadButton = document.getElementById("reload-button");
+  var gridToggle = document.getElementById("grid-toggle");
+  var gridLayer = document.getElementById("grid-layer");
+  var previewLayer = document.getElementById("preview-widgets");
+  var selectionReadout = document.getElementById("selection-readout");
+  var visibilityReadout = document.getElementById("visibility-readout");
+  var form = document.getElementById("layout-form");
+  var controls = document.getElementById("editor-controls");
+  var paletteSelect = document.getElementById("new-widget-type");
+  var addButton = document.getElementById("add-button");
+  var editorMessage = document.getElementById("editor-message");
+  var widgetList = document.getElementById("widget-list");
+  var saveState = document.getElementById("save-state");
+  var saveButton = document.getElementById("save-button");
+  var retryButton = document.getElementById("retry-button");
+
+  function makeElement(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeSvgElement(tag) {
+    return document.createElementNS(SVG_NS, tag);
+  }
+
+  function displayString(value) {
+    if (typeof value === "string") return value;
+    if (value === null) return "null";
+    if (value === undefined) return "";
+    return String(value);
+  }
+
+  function typeLabel(type) {
+    if (typeof type !== "string") return "Tipo no válido";
+    return typeLabels.get(type) || type || "Tipo no válido";
+  }
+
+  function setEditorMessage(state, message) {
+    editorMessage.dataset.state = state;
+    editorMessage.textContent = message;
+  }
+
+  function setSaveState(state, message) {
+    saveState.dataset.state = state;
+    saveState.textContent = message;
+  }
+
+  function updateSaveButton() {
+    saveButton.disabled = !dirty || saving || config === null;
+    saveButton.textContent = saving ? "Guardando…" : "Guardar y aplicar";
+  }
+
+  function markDirty() {
+    dirty = true;
+    setSaveState("dirty", "Cambios pendientes");
+    updateSaveButton();
+  }
+
+  function populatePalette() {
+    var fragment = document.createDocumentFragment();
+    TYPES.forEach(function (item) {
+      var option = document.createElement("option");
+      option.value = item[0];
+      option.textContent = item[1];
+      fragment.appendChild(option);
+    });
+    paletteSelect.replaceChildren(fragment);
+  }
+
+  function populateTypeSelect(select, currentType) {
+    var fragment = document.createDocumentFragment();
+    var currentIsString = typeof currentType === "string";
+    if (!currentIsString || !typeLabels.has(currentType)) {
+      var unknown = document.createElement("option");
+      unknown.value = currentIsString ? currentType : "";
+      unknown.textContent = currentIsString && currentType
+        ? "Tipo existente: " + currentType
+        : "Selecciona un tipo";
+      fragment.appendChild(unknown);
+    }
+    TYPES.forEach(function (item) {
+      var option = document.createElement("option");
+      option.value = item[0];
+      option.textContent = item[1];
+      fragment.appendChild(option);
+    });
+    select.replaceChildren(fragment);
+    select.value = currentIsString ? currentType : "";
+  }
+
+  function widgetError(widget) {
+    if (!widget || typeof widget !== "object" || Array.isArray(widget))
+      return "Este widget no es un objeto válido; bórralo para poder guardar.";
+    if (typeof widget.id !== "string" || widget.id.length === 0)
+      return "El widget no tiene un ID válido; bórralo para poder guardar.";
+    if (typeof widget.type !== "string" || widget.type.length === 0)
+      return "Selecciona un tipo.";
+    if (widget.visible !== undefined && typeof widget.visible !== "boolean")
+      return "Visible debe ser verdadero o falso; cambia el control para corregirlo.";
+
+    var values = [widget.x, widget.y, widget.w, widget.h];
+    if (!values.every(Number.isInteger))
+      return "Completa x, y, w y h con números enteros.";
+    if (widget.x < 0 || widget.y < 0)
+      return "x e y no pueden ser negativos.";
+    if (widget.w <= 0 || widget.h <= 0)
+      return "w y h deben ser mayores que cero.";
+    if (widget.x + widget.w > SCREEN_WIDTH ||
+        widget.y + widget.h > SCREEN_HEIGHT)
+      return "La geometría debe quedar dentro de 320 × 240.";
+    return "";
+  }
+
+  function geometryIsValid(widget) {
+    return widgetError(widget) === "";
+  }
+
+  function updateRowValidity(index) {
+    var row = widgetList.querySelector('[data-index="' + index + '"]');
+    if (!row) return true;
+    var error = widgetError(widgets[index]);
+    var message = row.querySelector(".row-error");
+    row.dataset.invalid = error ? "true" : "false";
+    message.hidden = !error;
+    message.textContent = error;
+    return !error;
+  }
+
+  function updateAddAvailability() {
+    addButton.disabled = config === null || widgets.length >= MAX_WIDGETS;
+    if (widgets.length >= MAX_WIDGETS)
+      setEditorMessage("warning", "Llegaste al máximo de 32 widgets.");
+    else if (editorMessage.textContent === "Llegaste al máximo de 32 widgets.")
+      setEditorMessage("ready", "Selecciona una fila o un bloque de la pantalla para editarlo.");
+  }
+
+  function selectWidget(index, focusRow) {
+    if (index < 0 || index >= widgets.length) selectedIndex = -1;
+    else selectedIndex = index;
+
+    widgetList.querySelectorAll(".widget-row").forEach(function (row) {
+      row.dataset.selected =
+        Number(row.dataset.index) === selectedIndex ? "true" : "false";
+    });
+    drawPreview();
+
+    if (focusRow && selectedIndex >= 0) {
+      var row = widgetList.querySelector('[data-index="' + selectedIndex + '"]');
+      if (row) {
+        row.scrollIntoView({ block: "nearest" });
+        var firstControl = row.querySelector("select, input, button");
+        if (firstControl) firstControl.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function previewLabel(widget, index) {
+    var label = "W" + String(index + 1).padStart(2, "0") + " " + typeLabel(widget.type);
+    var limit = Math.max(2, Math.floor((widget.w - 7) / 5));
+    if (label.length > limit)
+      return label.slice(0, Math.max(1, limit - 1)) + "…";
+    return label;
+  }
+
+  function drawPreview() {
+    var fragment = document.createDocumentFragment();
+    var visibleCount = 0;
+
+    widgets.forEach(function (widget, index) {
+      if (!widget || widget.visible === false || !geometryIsValid(widget)) return;
+      visibleCount += 1;
+
+      var group = makeSvgElement("g");
+      group.setAttribute("class", "preview-widget");
+      group.setAttribute("tabindex", "0");
+      group.setAttribute("role", "button");
+      group.dataset.selected = index === selectedIndex ? "true" : "false";
+      group.setAttribute(
+        "aria-label",
+        typeLabel(widget.type) + " " + displayString(widget.id) +
+        ", x " + widget.x + ", y " + widget.y +
+        ", ancho " + widget.w + ", alto " + widget.h
+      );
+
+      var title = makeSvgElement("title");
+      title.textContent =
+        displayString(widget.id) + " · " + typeLabel(widget.type) +
+        " · x " + widget.x + " y " + widget.y +
+        " w " + widget.w + " h " + widget.h;
+      group.appendChild(title);
+
+      var rect = makeSvgElement("rect");
+      rect.setAttribute("x", String(widget.x));
+      rect.setAttribute("y", String(widget.y));
+      rect.setAttribute("width", String(widget.w));
+      rect.setAttribute("height", String(widget.h));
+      group.appendChild(rect);
+
+      if (widget.w >= 18 && widget.h >= 10) {
+        var text = makeSvgElement("text");
+        text.setAttribute("x", String(widget.x + 4));
+        text.setAttribute("y", String(widget.y + Math.min(11, widget.h - 2)));
+        text.textContent = previewLabel(widget, index);
+        group.appendChild(text);
+      }
+
+      group.addEventListener("click", function () {
+        selectWidget(index, true);
+      });
+      group.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectWidget(index, true);
+        }
+      });
+      fragment.appendChild(group);
+    });
+
+    previewLayer.replaceChildren(fragment);
+    visibilityReadout.textContent =
+      visibleCount + " visibles · " + widgets.length + " total";
+
+    if (selectedIndex < 0 || !widgets[selectedIndex]) {
+      selectionReadout.textContent = "Ningún widget seleccionado";
+      return;
+    }
+    var selected = widgets[selectedIndex];
+    var visibility = selected.visible === false ? " · oculto" : "";
+    selectionReadout.textContent =
+      displayString(selected.id) + " · x " + displayString(selected.x) +
+      " y " + displayString(selected.y) + " w " + displayString(selected.w) +
+      " h " + displayString(selected.h) + visibility;
+  }
+
+  function makeNumberField(widget, index, key, label, maximum) {
+    var field = makeElement("label", "number-field");
+    var caption = makeElement("span", "field-label", label);
+    var input = document.createElement("input");
+    input.type = "number";
+    input.id = "widget-" + index + "-" + key;
+    input.name = "widget-" + index + "-" + key;
+    input.min = "0";
+    input.max = String(maximum);
+    input.step = "1";
+    input.required = true;
+    input.inputMode = "numeric";
+    input.value = Number.isInteger(widget[key]) ? String(widget[key]) : "";
+    if (key === "w" || key === "h") input.min = "1";
+
+    input.addEventListener("input", function () {
+      var value = input.valueAsNumber;
+      widget[key] = Number.isInteger(value) ? value : null;
+      updateRowValidity(index);
+      markDirty();
+      drawPreview();
+    });
+
+    field.appendChild(caption);
+    field.appendChild(input);
+    return field;
+  }
+
+  function makeWidgetRow(widget, index) {
+    var row = makeElement("article", "widget-row");
+    row.dataset.index = String(index);
+    row.dataset.selected = index === selectedIndex ? "true" : "false";
+    row.dataset.invalid = "false";
+
+    var head = makeElement("header", "widget-row-head");
+    var widgetIndex = makeElement(
+      "span",
+      "widget-index",
+      "W" + String(index + 1).padStart(2, "0")
+    );
+    var widgetName = makeElement("h3", "widget-name", typeLabel(widget && widget.type));
+    var widgetId = makeElement("code", "widget-id", displayString(widget && widget.id));
+    widgetId.title = displayString(widget && widget.id);
+    head.appendChild(widgetIndex);
+    head.appendChild(widgetName);
+    head.appendChild(widgetId);
+
+    var fields = makeElement("div", "widget-fields");
+    var typeField = makeElement("label", "type-field");
+    var typeCaption = makeElement("span", "field-label", "Tipo");
+    var typeSelect = document.createElement("select");
+    typeSelect.id = "widget-" + index + "-type";
+    typeSelect.name = "widget-" + index + "-type";
+    typeSelect.required = true;
+    populateTypeSelect(typeSelect, widget && widget.type);
+    typeSelect.addEventListener("change", function () {
+      widget.type = typeSelect.value;
+      widgetName.textContent = typeLabel(widget.type);
+      updateRowValidity(index);
+      markDirty();
+      drawPreview();
+    });
+    typeField.appendChild(typeCaption);
+    typeField.appendChild(typeSelect);
+    fields.appendChild(typeField);
+    fields.appendChild(makeNumberField(widget, index, "x", "X", SCREEN_WIDTH - 1));
+    fields.appendChild(makeNumberField(widget, index, "y", "Y", SCREEN_HEIGHT - 1));
+    fields.appendChild(makeNumberField(widget, index, "w", "W", SCREEN_WIDTH));
+    fields.appendChild(makeNumberField(widget, index, "h", "H", SCREEN_HEIGHT));
+
+    var actions = makeElement("div", "widget-actions");
+    var visibleLabel = makeElement("label", "visible-control");
+    var visibleInput = document.createElement("input");
+    visibleInput.type = "checkbox";
+    visibleInput.id = "widget-" + index + "-visible";
+    visibleInput.name = "widget-" + index + "-visible";
+    visibleInput.checked = !widget || widget.visible !== false;
+    var visibleText = makeElement("span", "", "Visible en pantalla");
+    visibleInput.addEventListener("change", function () {
+      widget.visible = visibleInput.checked;
+      updateRowValidity(index);
+      markDirty();
+      drawPreview();
+    });
+    visibleLabel.appendChild(visibleInput);
+    visibleLabel.appendChild(visibleText);
+
+    var deleteButton = makeElement("button", "delete-button", "Borrar");
+    deleteButton.type = "button";
+    deleteButton.setAttribute(
+      "aria-label",
+      "Borrar widget " + displayString(widget && widget.id)
+    );
+    deleteButton.addEventListener("click", function (event) {
+      event.stopPropagation();
+      widgets.splice(index, 1);
+      config.widgets = widgets;
+      if (selectedIndex === index) selectedIndex = Math.min(index, widgets.length - 1);
+      else if (selectedIndex > index) selectedIndex -= 1;
+      markDirty();
+      renderRows();
+    });
+    actions.appendChild(visibleLabel);
+    actions.appendChild(deleteButton);
+
+    var error = makeElement("p", "row-error");
+    error.hidden = true;
+
+    row.appendChild(head);
+    row.appendChild(fields);
+    row.appendChild(actions);
+    row.appendChild(error);
+    row.addEventListener("focusin", function () {
+      selectWidget(index, false);
+    });
+    row.addEventListener("click", function () {
+      selectWidget(index, false);
+    });
+    return row;
+  }
+
+  function renderRows() {
+    var fragment = document.createDocumentFragment();
+    if (widgets.length === 0) {
+      fragment.appendChild(
+        makeElement("p", "empty-state", "La pantalla está vacía. Agrega un widget desde la paleta.")
+      );
+    } else {
+      widgets.forEach(function (widget, index) {
+        fragment.appendChild(makeWidgetRow(widget, index));
+      });
+    }
+    widgetList.replaceChildren(fragment);
+    widgetList.setAttribute("aria-busy", "false");
+    widgets.forEach(function (_, index) {
+      updateRowValidity(index);
+    });
+    updateAddAvailability();
+    drawPreview();
+  }
+
+  function nextWidgetId(type) {
+    var used = new Set();
+    widgets.forEach(function (widget) {
+      if (widget && typeof widget.id === "string") used.add(widget.id);
+    });
+    var suffix = 1;
+    var candidate = type + "_" + suffix;
+    while (used.has(candidate)) {
+      suffix += 1;
+      candidate = type + "_" + suffix;
+    }
+    return candidate;
+  }
+
+  function addWidget() {
+    if (config === null || widgets.length >= MAX_WIDGETS) {
+      updateAddAvailability();
+      return;
+    }
+    var type = paletteSelect.value;
+    var preset = PRESETS[type] || PRESETS.texto;
+    var widget = {
+      id: nextWidgetId(type),
+      type: type,
+      x: preset.x,
+      y: preset.y,
+      w: preset.w,
+      h: preset.h,
+      visible: true
+    };
+    if (preset.options)
+      widget.options = JSON.parse(JSON.stringify(preset.options));
+    widgets.push(widget);
+    config.widgets = widgets;
+    selectedIndex = widgets.length - 1;
+    markDirty();
+    renderRows();
+    selectWidget(selectedIndex, true);
+  }
+
+  function validateAll() {
+    var firstInvalid = -1;
+    widgets.forEach(function (_, index) {
+      if (!updateRowValidity(index) && firstInvalid < 0) firstInvalid = index;
+    });
+    var nativeValid = form.checkValidity();
+    if (firstInvalid < 0 && nativeValid) return true;
+
+    setEditorMessage(
+      "error",
+      "Hay campos inválidos. Corrige la fila marcada antes de guardar."
+    );
+    if (firstInvalid >= 0) selectWidget(firstInvalid, true);
+    else form.reportValidity();
+    return false;
+  }
+
+  function makeRequestError(status, message) {
+    var error = new Error(message || "Respuesta no válida del dispositivo");
+    error.status = status;
+    return error;
+  }
+
+  async function readJsonResponse(response) {
+    var text = await response.text();
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function requestConfig() {
+    var response = await fetch("/api/config", { cache: "no-store" });
+    var data = await readJsonResponse(response);
+    if (!response.ok) {
+      var message = data && typeof data.error === "string"
+        ? data.error
+        : "HTTP " + response.status;
+      throw makeRequestError(response.status, message);
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      throw makeRequestError(response.status, "La raíz del config no es un objeto.");
+    if (data.widgets !== undefined && !Array.isArray(data.widgets))
+      throw makeRequestError(response.status, "widgets no es una lista.");
+    return data;
+  }
+
+  function installConfig(freshConfig) {
+    config = freshConfig;
+    widgets = Array.isArray(config.widgets) ? config.widgets : [];
+    config.widgets = widgets;
+    selectedIndex = widgets.length ? 0 : -1;
+    dirty = false;
+    saving = false;
+    controls.disabled = false;
+    retryButton.hidden = true;
+    renderRows();
+    updateSaveButton();
+  }
+
+  async function loadConfig() {
+    controls.disabled = true;
+    retryButton.hidden = true;
+    widgetList.setAttribute("aria-busy", "true");
+    setEditorMessage("loading", "Cargando configuración…");
+    setSaveState("loading", "Esperando configuración");
+    try {
+      var fresh = await requestConfig();
+      installConfig(fresh);
+      setEditorMessage(
+        "ready",
+        "Selecciona una fila o un bloque de la pantalla para editarlo."
+      );
+      setSaveState("ready", "Sin cambios pendientes");
+    } catch (error) {
+      config = null;
+      widgets = [];
+      selectedIndex = -1;
+      dirty = false;
+      saving = false;
+      widgetList.replaceChildren(
+        makeElement("p", "empty-state", "No se pudo cargar el layout.")
+      );
+      widgetList.setAttribute("aria-busy", "false");
+      drawPreview();
+      setEditorMessage(
+        "error",
+        "No se pudo leer /api/config: " + error.message
+      );
+      setSaveState("error", "No se cargó ninguna configuración");
+      retryButton.hidden = false;
+      updateSaveButton();
+    }
+  }
+
+  async function loadStatus() {
+    deviceStatus.dataset.state = "loading";
+    deviceStatus.textContent = "Conectando…";
+    try {
+      var response = await fetch("/api/status", { cache: "no-store" });
+      var data = await readJsonResponse(response);
+      if (!response.ok || !data) throw makeRequestError(response.status, "Sin estado");
+      deviceStatus.dataset.state = "online";
+      deviceStatus.textContent = "En línea";
+      var ip = typeof data.ip === "string" ? data.ip : "IP desconocida";
+      var free = Number(data.fs_free);
+      var storage = Number.isFinite(free)
+        ? Math.round(free / 1024) + " KB libres"
+        : "almacenamiento sin dato";
+      deviceMeta.textContent = "IP " + ip + " · " + storage;
+    } catch (_) {
+      deviceStatus.dataset.state = "error";
+      deviceStatus.textContent = "Estado no disponible";
+      deviceMeta.textContent = "El editor aún puede reintentar la conexión";
+    }
+  }
+
+  async function saveLayout(event) {
+    event.preventDefault();
+    if (config === null || saving || !validateAll()) return;
+
+    var payload = JSON.stringify(config);
+    var payloadBytes = new Blob([payload]).size;
+    if (payloadBytes > MAX_CONFIG_BYTES) {
+      setEditorMessage(
+        "error",
+        "El config ocupa " + payloadBytes + " bytes y supera el límite de 16384."
+      );
+      setSaveState("error", "No se envió ningún cambio");
+      return;
+    }
+
+    saving = true;
+    setEditorMessage("saving", "Enviando el config completo con secretos redactados…");
+    setSaveState("saving", "Guardando en el dispositivo");
+    updateSaveButton();
+
+    try {
+      var response = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload
+      });
+      var result = await readJsonResponse(response);
+      if (!response.ok) {
+        var serverMessage = result && typeof result.error === "string"
+          ? result.error
+          : "HTTP " + response.status;
+        if (response.status === 422)
+          throw makeRequestError(422, "El firmware rechazó el layout: " + serverMessage);
+        throw makeRequestError(response.status, serverMessage);
+      }
+      if (!result || result.ok !== true)
+        throw makeRequestError(response.status, "El dispositivo no confirmó el guardado.");
+
+      dirty = false;
+      updateSaveButton();
+      setSaveState("saved", "Guardado; verificando recarga");
+      try {
+        var fresh = await requestConfig();
+        installConfig(fresh);
+        setEditorMessage(
+          "ready",
+          "El dispositivo guardó y recargó el layout."
+        );
+        setSaveState("saved", "Guardado y aplicado");
+      } catch (verificationError) {
+        setEditorMessage(
+          "warning",
+          "El servidor confirmó el guardado, pero no se pudo releer el config: " +
+          verificationError.message
+        );
+        setSaveState("warning", "Guardado sin verificación de recarga");
+      }
+    } catch (error) {
+      setEditorMessage(
+        "error",
+        error.status === 422
+          ? error.message
+          : "No se guardó ningún cambio: " + error.message
+      );
+      setSaveState("error", "Guardado fallido");
+    } finally {
+      saving = false;
+      updateSaveButton();
+    }
+  }
+
+  populatePalette();
+  addButton.addEventListener("click", addWidget);
+  form.addEventListener("submit", saveLayout);
+  retryButton.addEventListener("click", loadConfig);
+  gridToggle.addEventListener("change", function () {
+    gridLayer.hidden = !gridToggle.checked;
+  });
+  reloadButton.addEventListener("click", function () {
+    if (dirty && !window.confirm("Hay cambios sin guardar. ¿Recargar el config del dispositivo?"))
+      return;
+    loadStatus();
+    loadConfig();
+  });
+  window.addEventListener("beforeunload", function (event) {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+  });
+
+  loadStatus();
+  loadConfig();
+}());
 </script>
 </body>
 </html>
