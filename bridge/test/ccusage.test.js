@@ -7,6 +7,7 @@ const daily = JSON.parse(readFileSync(new URL('./fixtures/daily.json', import.me
 const dailyMixed = JSON.parse(readFileSync(new URL('./fixtures/daily_mixed.json', import.meta.url)));
 const blocks = JSON.parse(readFileSync(new URL('./fixtures/blocks.json', import.meta.url)));
 const session = JSON.parse(readFileSync(new URL('./fixtures/session.json', import.meta.url)));
+const sessionMixed = JSON.parse(readFileSync(new URL('./fixtures/session_mixed.json', import.meta.url)));
 
 test('parseUsage: día de hoy', () => {
   const u = parseUsage(daily, { today: '2026-06-14' });
@@ -72,4 +73,11 @@ test('activeBlockReset: sin bloque activo → no disponible', () => {
 
 test('sessionsToday: cuenta sesiones con actividad hoy (metadata.lastActivity)', () => {
   assert.equal(sessionsToday(session, '2026-06-14'), 2);
+});
+
+// Mismo criterio que el uso: solo cuentan sesiones que usaron algún modelo Claude,
+// no las que son puro gpt-* u otro proveedor que ccusage agrega.
+test('sessionsToday: excluye sesiones sin ningún modelo Claude', () => {
+  // s2 (gpt+claude) y s3 (claude) cuentan; s1 y s4 (solo gpt) no; s5 es de otro día
+  assert.equal(sessionsToday(sessionMixed, '2026-07-20'), 2);
 });

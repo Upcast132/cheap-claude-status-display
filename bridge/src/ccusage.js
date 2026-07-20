@@ -103,8 +103,12 @@ export function activeBlockReset(blocksJson) {
 }
 
 // ccusage usa la clave `session` (singular) y la fecha en metadata.lastActivity (timestamp ISO).
+// Solo cuentan sesiones de hoy que usaron algún modelo Claude (mismo criterio que parseUsage);
+// las sesiones puro-gpt u otro proveedor que ccusage agrega no son parte de un monitor de Claude.
 export function sessionsToday(sessionJson, today) {
-  return (sessionJson.session ?? []).filter(
-    (s) => (s.metadata?.lastActivity || '').slice(0, 10) === today
-  ).length;
+  return (sessionJson.session ?? []).filter((s) => {
+    if ((s.metadata?.lastActivity || '').slice(0, 10) !== today) return false;
+    const models = s.modelsUsed ?? (s.modelBreakdowns ?? []).map((b) => b.modelName);
+    return models.some(isClaudeModel);
+  }).length;
 }

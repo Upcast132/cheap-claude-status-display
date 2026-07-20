@@ -1,0 +1,9 @@
+{
+  "session": [
+    { "period": "s1", "metadata": { "lastActivity": "2026-07-20T10:00:00.000Z" }, "modelsUsed": ["gpt-5.6-sol"], "totalTokens": 900000 },
+    { "period": "s2", "metadata": { "lastActivity": "2026-07-20T11:00:00.000Z" }, "modelsUsed": ["gpt-5.6-luna", "claude-opus-4-8"], "totalTokens": 500000 },
+    { "period": "s3", "metadata": { "lastActivity": "2026-07-20T12:00:00.000Z" }, "modelsUsed": ["claude-fable-5"], "totalTokens": 300000 },
+    { "period": "s4", "metadata": { "lastActivity": "2026-07-20T13:00:00.000Z" }, "modelsUsed": ["gpt-5.5"], "totalTokens": 200000 },
+    { "period": "s5", "metadata": { "lastActivity": "2026-07-19T09:00:00.000Z" }, "modelsUsed": ["claude-opus-4-8"], "totalTokens": 100000 }
+  ]
+}
