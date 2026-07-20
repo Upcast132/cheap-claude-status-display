@@ -2,7 +2,8 @@
 #include "layout.h"
 int main(){
   const char* cfg = R"({"widgets":[
-    {"id":"w1","type":"uso_semanal","x":0,"y":24,"w":220,"h":20},
+    {"id":"w1","type":"uso_semanal","x":0,"y":24,"w":220,"h":20,
+     "options":{"max_tokens":80000000,"string_value":"80000000","too_low":0}},
     {"id":"w2","type":"reloj","x":260,"y":0,"w":60,"h":16},
     {"id":"bad","type":"texto","x":300,"y":0,"w":100,"h":16},
     {"id":"img","type":"imagen","x":8,"y":8,"w":64,"h":64,"options":{"path":"/gato.jpg"}}
@@ -17,6 +18,10 @@ int main(){
   CHECK(optStr(ws[3], "path") == "/gato.jpg");
   CHECK(optStr(ws[3], "no-existe") == "");
   CHECK(optStr(ws[0], "path") == "");   // widget sin options
+  CHECK_EQ(optLong(ws[0], "max_tokens", 100000000L, 1L, 2000000000L), 80000000L);
+  CHECK_EQ(optLong(ws[0], "missing", 100000000L, 1L, 2000000000L), 100000000L);
+  CHECK_EQ(optLong(ws[0], "string_value", 100000000L, 1L, 2000000000L), 100000000L);
+  CHECK_EQ(optLong(ws[0], "too_low", 100000000L, 1L, 2000000000L), 100000000L);
   // visible: true por defecto, false explícito y tipos inválidos rechazados
   std::vector<Widget> visibility;
   CHECK(parseLayout(R"({"widgets":[

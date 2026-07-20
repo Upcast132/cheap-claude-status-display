@@ -9,6 +9,16 @@ std::string optStr(const Widget& w, const char* key){
   if (deserializeJson(doc, w.opt)) return "";
   return std::string(doc[key] | "");
 }
+long optLong(const Widget& w, const char* key, long fallback,
+             long minimum, long maximum){
+  if (w.opt.empty()) return fallback;
+  JsonDocument doc;
+  if (deserializeJson(doc, w.opt)) return fallback;
+  JsonVariantConst value=doc[key];
+  if (!value.is<long>()) return fallback;
+  long parsed=value.as<long>();
+  return parsed>=minimum && parsed<=maximum ? parsed : fallback;
+}
 bool parseWifiNets(const std::string& json, std::vector<std::pair<std::string,std::string>>& out){
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;

@@ -65,6 +65,16 @@ static const char* validateConfig(JsonObjectConst root) {
           w > WEB_CONFIG_SCREEN_WIDTH || h > WEB_CONFIG_SCREEN_HEIGHT ||
           x > WEB_CONFIG_SCREEN_WIDTH - w || y > WEB_CONFIG_SCREEN_HEIGHT - h)
         return "widget fuera de los limites 320x240";
+      const char* type = widget["type"].as<const char*>();
+      JsonVariantConst optionsValue = widget["options"];
+      if (std::strcmp(type, "uso_semanal") == 0 &&
+          optionsValue.is<JsonObjectConst>()) {
+        JsonVariantConst maxTokens = optionsValue["max_tokens"];
+        if (!maxTokens.isNull() &&
+            (!maxTokens.is<long>() || maxTokens.as<long>() < 1L ||
+             maxTokens.as<long>() > 2000000000L))
+          return "max_tokens debe ser entero entre 1 y 2000000000";
+      }
     }
   }
 

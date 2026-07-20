@@ -4,6 +4,17 @@ int main(){
   CHECK(fmtTokens(950) == "950");
   CHECK(fmtTokens(12300) == "12.3K");
   CHECK(fmtTokens(1200000) == "1.2M");
+  // La barra semanal prioriza el porcentaje oficial. Si no existe, usa una
+  // escala de tokens para que avance y vuelva a cero con el acumulado semanal.
+  CHECK(weeklyBarFraction(true, 63, 25000000L, 100000000L) > 0.629);
+  CHECK(weeklyBarFraction(true, 63, 25000000L, 100000000L) < 0.631);
+  CHECK(weeklyBarFraction(true, -10, 25000000L, 100000000L) == 0.0);
+  CHECK(weeklyBarFraction(true, 120, 25000000L, 100000000L) == 1.0);
+  CHECK(weeklyBarFraction(false, 0, 0L, 100000000L) == 0.0);
+  CHECK(weeklyBarFraction(false, 0, 25000000L, 100000000L) == 0.25);
+  CHECK(weeklyBarFraction(false, 0, 125000000L, 100000000L) == 1.0);
+  CHECK(weeklyBarFraction(false, 0, 50000000L, 0L) == 0.5);
+  CHECK(weeklyBarFraction(false, 0, -1L, 100000000L) == 0.0);
   CHECK(fmtCountdown(3*3600+ 5*60) == "3h 5m");
   CHECK(fmtCountdown((3*24+4)*3600) == "3d 4h");
   CHECK(fmtCountdown(45) == "45s");

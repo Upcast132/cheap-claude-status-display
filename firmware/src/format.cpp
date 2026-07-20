@@ -7,6 +7,19 @@ std::string fmtTokens(long n){
   if(n>=1000){ return num1(n/1e3)+"K"; }
   snprintf(b,sizeof b,"%ld",n); return b;
 }
+double weeklyBarFraction(bool limitAvailable, int weeklyPct,
+                         long weeklyTokens, long maxTokens){
+  double fraction;
+  if(limitAvailable){
+    fraction=weeklyPct/100.0;
+  } else {
+    if(maxTokens<=0) maxTokens=DEFAULT_WEEKLY_BAR_MAX_TOKENS;
+    fraction=weeklyTokens/(double)maxTokens;
+  }
+  if(fraction<0) return 0;
+  if(fraction>1) return 1;
+  return fraction;
+}
 std::string fmtCountdown(long s){
   if(s<=0) return "ahora";
   long d=s/86400, h=(s%86400)/3600, m=(s%3600)/60;

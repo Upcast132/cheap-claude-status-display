@@ -982,6 +982,8 @@
   var SCREEN_HEIGHT = 240;
   var MAX_WIDGETS = 32;
   var MAX_CONFIG_BYTES = 16 * 1024;
+  var DEFAULT_WEEKLY_MAX_TOKENS = 100000000;
+  var MAX_WEEKLY_MAX_TOKENS = 2000000000;
   var SVG_NS = "http://www.w3.org/2000/svg";
 
   var TYPES = [
@@ -1000,7 +1002,10 @@
 
   var PRESETS = {
     uso_diario: { x: 8, y: 8, w: 200, h: 16 },
-    uso_semanal: { x: 8, y: 32, w: 220, h: 18 },
+    uso_semanal: {
+      x: 8, y: 32, w: 220, h: 18,
+      options: { max_tokens: DEFAULT_WEEKLY_MAX_TOKENS }
+    },
     modelo_top: { x: 8, y: 56, w: 200, h: 16 },
     sesiones: { x: 8, y: 80, w: 200, h: 16 },
     costo: { x: 8, y: 104, w: 110, h: 16 },
@@ -1155,6 +1160,13 @@
     if (widget.x + widget.w > SCREEN_WIDTH ||
         widget.y + widget.h > SCREEN_HEIGHT)
       return "La geometría debe quedar dentro de 320 × 240.";
+    if (widget.type === "uso_semanal" && widget.options &&
+        typeof widget.options === "object" && !Array.isArray(widget.options) &&
+        widget.options.max_tokens !== undefined &&
+        (!Number.isInteger(widget.options.max_tokens) ||
+         widget.options.max_tokens < 1 ||
+         widget.options.max_tokens > MAX_WEEKLY_MAX_TOKENS))
+      return "La escala semanal debe ser un entero entre 1 y 2.000.000.000 tokens.";
     return "";
   }
 
@@ -1324,6 +1336,35 @@
     return field;
   }
 
+  function makeWeeklyScaleField(widget, index) {
+    var field = makeElement("label", "number-field");
+    var caption = makeElement("span", "field-label", "Escala barra (tokens)");
+    var input = document.createElement("input");
+    input.type = "number";
+    input.id = "widget-" + index + "-max-tokens";
+    input.name = "widget-" + index + "-max-tokens";
+    input.min = "1";
+    input.max = String(MAX_WEEKLY_MAX_TOKENS);
+    input.step = "1";
+    input.required = true;
+    input.inputMode = "numeric";
+    var configured = widget.options && typeof widget.options === "object" &&
+      !Array.isArray(widget.options) && Number.isInteger(widget.options.max_tokens)
+      ? widget.options.max_tokens : DEFAULT_WEEKLY_MAX_TOKENS;
+    input.value = String(configured);
+    input.addEventListener("input", function () {
+      if (!widget.options || typeof widget.options !== "object" ||
+          Array.isArray(widget.options)) widget.options = {};
+      var value = input.valueAsNumber;
+      widget.options.max_tokens = Number.isInteger(value) ? value : null;
+      updateRowValidity(index);
+      markDirty();
+    });
+    field.appendChild(caption);
+    field.appendChild(input);
+    return field;
+  }
+
   function widgetActionName(widget, index) {
     if (isWidgetObject(widget) && typeof widget.id === "string" && widget.id)
       return widget.id;
@@ -1466,9 +1507,9 @@
     typeSelect.addEventListener("change", function () {
       widget.type = typeSelect.value;
       widgetName.textContent = typeLabel(widget.type);
-      updateRowValidity(index);
       markDirty();
-      drawPreview();
+      renderRows();
+      selectWidget(index, true);
     });
     typeField.appendChild(typeCaption);
     typeField.appendChild(typeSelect);
@@ -1477,6 +1518,8 @@
     fields.appendChild(makeNumberField(widget, index, "y", "Y", SCREEN_HEIGHT - 1));
     fields.appendChild(makeNumberField(widget, index, "w", "W", SCREEN_WIDTH));
     fields.appendChild(makeNumberField(widget, index, "h", "H", SCREEN_HEIGHT));
+    if (widget.type === "uso_semanal")
+      fields.appendChild(makeWeeklyScaleField(widget, index));
 
     var actions = makeElement("div", "widget-actions");
     var visibleLabel = makeElement("label", "visible-control");

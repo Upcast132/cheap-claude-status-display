@@ -110,7 +110,11 @@ void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now,
     if(!w.visible || !inBounds(w)) continue;
     const std::string& t=w.type;
     if(t=="uso_diario")        drawText(w, "Hoy "+fmtTokens(d.dailyTokens), C(201,209,217));
-    else if(t=="uso_semanal"){ drawBar(w, d.limitAvailable? d.weeklyPct/100.0 : 0.5);
+    else if(t=="uso_semanal"){
+      long maxTokens=optLong(w,"max_tokens",DEFAULT_WEEKLY_BAR_MAX_TOKENS,
+                             1L,2000000000L);
+      drawBar(w,weeklyBarFraction(d.limitAvailable,d.weeklyPct,
+                                 d.weeklyTokens,maxTokens));
                                drawText({w.id,"",w.x,(int)(w.y-16)}, "Sem "+fmtTokens(d.weeklyTokens), C(201,209,217),1); }
     else if(t=="modelo_top")   drawText(w, "Modelo: "+d.topModelDisplay, C(210,168,255));
     else if(t=="sesiones")     drawText(w, "Sesiones "+std::to_string(d.sessionsToday), C(201,209,217));

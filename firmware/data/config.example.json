@@ -4,7 +4,7 @@
   "reset_widget": { "prefer": "weekly", "fallback": "block5h" },
   "widgets": [
     { "id": "a", "type": "modelo_top", "x": 8, "y": 8, "w": 200, "h": 16 },
-    { "id": "b", "type": "uso_semanal", "x": 8, "y": 56, "w": 220, "h": 18 },
+    { "id": "b", "type": "uso_semanal", "x": 8, "y": 56, "w": 220, "h": 18, "options": { "max_tokens": 100000000 } },
     { "id": "c", "type": "uso_diario", "x": 8, "y": 90, "w": 200, "h": 16 },
     { "id": "d", "type": "reset_countdown", "x": 8, "y": 120, "w": 260, "h": 16 },
     { "id": "e", "type": "ultima_actualizacion", "x": 8, "y": 220, "w": 200, "h": 12 },

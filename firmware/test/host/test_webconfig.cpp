@@ -50,6 +50,11 @@ int main() {
     "{}");
   CHECK(visibleBoolean.ok());
 
+  WebConfigResult weeklyScale = webconfigPrepare(
+    R"({"widgets":[{"id":"weekly","type":"uso_semanal","x":0,"y":0,"w":220,"h":20,"options":{"max_tokens":100000000}}]})",
+    "{}");
+  CHECK(weeklyScale.ok());
+
   CHECK(webconfigPrepare("{", "{}").error == WebConfigError::InvalidJson);
   CHECK(webconfigPrepare("[]", "{}").error == WebConfigError::InvalidRoot);
   CHECK(webconfigRedact("{").error == WebConfigError::InvalidJson);
@@ -80,6 +85,9 @@ int main() {
   checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":"false"}]})");
   checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":0}]})");
   checkSchemaRejected(R"({"widgets":[{"id":"a","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":null}]})");
+  checkSchemaRejected(R"({"widgets":[{"id":"a","type":"uso_semanal","x":0,"y":0,"w":1,"h":1,"options":{"max_tokens":0}}]})");
+  checkSchemaRejected(R"({"widgets":[{"id":"a","type":"uso_semanal","x":0,"y":0,"w":1,"h":1,"options":{"max_tokens":2000000001}}]})");
+  checkSchemaRejected(R"({"widgets":[{"id":"a","type":"uso_semanal","x":0,"y":0,"w":1,"h":1,"options":{"max_tokens":"100000000"}}]})");
 
   std::string tooManyWidgets = R"({"widgets":[)";
   for (int i = 0; i < 33; i++) {

@@ -87,6 +87,12 @@ v1 es un editor por formulario: permite agregar, ocultar, borrar y cambiar
 `x/y/w/h` de widgets, asignar JPG/GIF y guardar; no implementa drag-and-drop
 sobre el lienzo.
 
+El widget `uso_semanal` usa `limit.weekly_pct` cuando el bridge dispone del
+porcentaje oficial. Si ese dato no está disponible, la barra avanza con
+`weekly.tokens / options.max_tokens`; la escala por defecto es 100.000.000 de
+tokens y puede ajustarse desde el editor web. Es una escala visual, no una
+cuota oficial del plan.
+
 Para apuntar a otra máquina, usa el formulario de bridge o un `POST /api/config`
 con `host` mDNS o `ip` literal. El token es opcional y solo debe usarse en una
 LAN confiable (el transporte actual es HTTP local, no HTTPS).
