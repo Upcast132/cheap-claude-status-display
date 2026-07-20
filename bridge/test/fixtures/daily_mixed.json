@@ -1,0 +1,19 @@
+{
+  "daily": [
+    { "period": "2026-07-01", "agent": "all", "inputTokens": 999999, "outputTokens": 999999, "totalTokens": 1999998, "totalCost": 99.00,
+      "modelBreakdowns": [
+        { "modelName": "claude-opus-4-8", "inputTokens": 999999, "outputTokens": 999999, "cacheCreationTokens": 0, "cacheReadTokens": 0, "cost": 99.00 }
+      ] },
+    { "period": "2026-07-19", "agent": "all", "inputTokens": 200000, "outputTokens": 40000, "totalTokens": 5280000, "totalCost": 5.50,
+      "modelBreakdowns": [
+        { "modelName": "gpt-5.5", "inputTokens": 100000, "outputTokens": 20000, "cacheCreationTokens": 0, "cacheReadTokens": 5000000, "cost": 4.00 },
+        { "modelName": "claude-opus-4-8", "inputTokens": 100000, "outputTokens": 20000, "cacheCreationTokens": 0, "cacheReadTokens": 80000, "cost": 1.50 }
+      ] },
+    { "period": "2026-07-20", "agent": "all", "inputTokens": 550000, "outputTokens": 100000, "totalTokens": 11440000, "totalCost": 11.00,
+      "modelBreakdowns": [
+        { "modelName": "gpt-5.6-sol", "inputTokens": 300000, "outputTokens": 40000, "cacheCreationTokens": 0, "cacheReadTokens": 10000000, "cost": 8.00 },
+        { "modelName": "claude-sonnet-5", "inputTokens": 200000, "outputTokens": 50000, "cacheCreationTokens": 100000, "cacheReadTokens": 650000, "cost": 2.00 },
+        { "modelName": "claude-opus-4-8", "inputTokens": 50000, "outputTokens": 10000, "cacheCreationTokens": 0, "cacheReadTokens": 40000, "cost": 1.00 }
+      ] }
+  ]
+}

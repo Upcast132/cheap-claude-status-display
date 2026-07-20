@@ -20,7 +20,32 @@ const MODEL_DISPLAY = {
 function displayName(id) {
   if (MODEL_DISPLAY[id]) return MODEL_DISPLAY[id];
   const m = String(id).match(/claude-([a-z]+)-(\d)-?(\d)?/i);
-  return m ? `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3] ?? 0}` : String(id);
+  if (!m) return String(id);
+  const family = `${m[1][0].toUpperCase()}${m[1].slice(1)}`;
+  return m[3] != null ? `${family} ${m[2]}.${m[3]}` : `${family} ${m[2]}`;
+}
+
+// Monitor de Claude: se ignora el uso de otros proveedores (gpt-*, etc.) que
+// ccusage agrega en la misma salida.
+const isClaudeModel = (name) => /^claude/i.test(String(name));
+
+// Tokens totales de un breakdown (incluye cache, igual que el totalTokens de ccusage).
+function breakdownTokens(b) {
+  return (Number(b.inputTokens) || 0) + (Number(b.outputTokens) || 0)
+    + (Number(b.cacheCreationTokens) || 0) + (Number(b.cacheReadTokens) || 0);
+}
+
+// Agrega solo los breakdowns Claude de una fila daily.
+function claudeAgg(row) {
+  const acc = { tokens: 0, input: 0, output: 0, cost: 0 };
+  for (const b of row.modelBreakdowns ?? []) {
+    if (!isClaudeModel(b.modelName)) continue;
+    acc.tokens += breakdownTokens(b);
+    acc.input += Number(b.inputTokens) || 0;
+    acc.output += Number(b.outputTokens) || 0;
+    acc.cost += Number(b.cost) || 0;
+  }
+  return acc;
 }
 
 function withinDays(dateStr, today, days) {
@@ -36,13 +61,18 @@ export function parseUsage(dailyJson, { today, weekDays = 7 } = {}) {
   const todayRow = rows.find((r) => r.period === today) ?? {};
   const week = rows.filter((r) => withinDays(r.period, today, weekDays));
 
-  const sum = (arr, f) => arr.reduce((a, r) => a + (Number(f(r)) || 0), 0);
+  const dailyAgg = claudeAgg(todayRow);
+  const weekAgg = week.reduce((acc, r) => {
+    const a = claudeAgg(r);
+    acc.tokens += a.tokens; acc.cost += a.cost;
+    return acc;
+  }, { tokens: 0, cost: 0 });
 
   const modelTokens = new Map();
   for (const r of week) {
     for (const b of r.modelBreakdowns ?? []) {
-      const t = (Number(b.inputTokens) || 0) + (Number(b.outputTokens) || 0);
-      modelTokens.set(b.modelName, (modelTokens.get(b.modelName) || 0) + t);
+      if (!isClaudeModel(b.modelName)) continue;
+      modelTokens.set(b.modelName, (modelTokens.get(b.modelName) || 0) + breakdownTokens(b));
     }
   }
   const totalModelTokens = [...modelTokens.values()].reduce((a, b) => a + b, 0) || 1;
@@ -51,14 +81,14 @@ export function parseUsage(dailyJson, { today, weekDays = 7 } = {}) {
 
   return {
     daily: {
-      tokens: Number(todayRow.totalTokens) || 0,
-      input: Number(todayRow.inputTokens) || 0,
-      output: Number(todayRow.outputTokens) || 0,
-      cost_usd: Math.round((Number(todayRow.totalCost) || 0) * 100) / 100,
+      tokens: dailyAgg.tokens,
+      input: dailyAgg.input,
+      output: dailyAgg.output,
+      cost_usd: Math.round(dailyAgg.cost * 100) / 100,
     },
     weekly: {
-      tokens: sum(week, (r) => r.totalTokens),
-      cost_usd: Math.round(sum(week, (r) => r.totalCost) * 100) / 100,
+      tokens: weekAgg.tokens,
+      cost_usd: Math.round(weekAgg.cost * 100) / 100,
     },
     top_model: topId
       ? { id: topId, display: displayName(topId), share: topVal / totalModelTokens }
