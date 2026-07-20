@@ -17,15 +17,21 @@ bool parseWifiNets(const std::string& json, std::vector<std::pair<std::string,st
     out.push_back({std::string(o["ssid"]|""), std::string(o["pass"]|"")});
   return true;
 }
+static int boundedInt(JsonVariantConst value, int fallback, int minimum, int maximum){
+  if (!value.is<int>()) return fallback;
+  int parsed = value.as<int>();
+  return parsed >= minimum && parsed <= maximum ? parsed : fallback;
+}
 bool parseBridgeCfg(const std::string& json, BridgeCfg& out){
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
   JsonObjectConst b = doc["bridge"].as<JsonObjectConst>();
+  out = BridgeCfg{};
   out.host = b["host"] | "claude-bridge.local";
   out.ip = std::string(b["ip"] | "");
   out.token = std::string(b["token"] | "");
-  out.port = b["port"] | 8787;
-  out.pollSeconds = b["poll_seconds"] | 60;
+  out.port = boundedInt(b["port"], 8787, 1, 65535);
+  out.pollSeconds = boundedInt(b["poll_seconds"], 60, 5, 3600);
   return true;
 }
 bool parseLayout(const std::string& json, std::vector<Widget>& out){

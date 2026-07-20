@@ -40,5 +40,22 @@ int main(){
   CHECK_EQ(bc2.port, 8787);
   CHECK_EQ(bc2.pollSeconds, 60);
   CHECK(!parseBridgeCfg("basura", bc2));
+
+  BridgeCfg invalidLow;
+  CHECK(parseBridgeCfg(R"({"bridge":{"port":0,"poll_seconds":0}})", invalidLow));
+  CHECK_EQ(invalidLow.port, 8787);
+  CHECK_EQ(invalidLow.pollSeconds, 60);
+  BridgeCfg invalidHigh;
+  CHECK(parseBridgeCfg(R"({"bridge":{"port":65536,"poll_seconds":3601}})", invalidHigh));
+  CHECK_EQ(invalidHigh.port, 8787);
+  CHECK_EQ(invalidHigh.pollSeconds, 60);
+  BridgeCfg invalidTypes;
+  CHECK(parseBridgeCfg(R"({"bridge":{"port":"80","poll_seconds":5.5}})", invalidTypes));
+  CHECK_EQ(invalidTypes.port, 8787);
+  CHECK_EQ(invalidTypes.pollSeconds, 60);
+  BridgeCfg validBounds;
+  CHECK(parseBridgeCfg(R"({"bridge":{"port":1,"poll_seconds":3600}})", validBounds));
+  CHECK_EQ(validBounds.port, 1);
+  CHECK_EQ(validBounds.pollSeconds, 3600);
   RUN_DONE();
 }

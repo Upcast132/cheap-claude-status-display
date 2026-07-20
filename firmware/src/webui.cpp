@@ -1,6 +1,6 @@
 #include "webui.h"
 #include "store.h"
-#include <ArduinoJson.h>
+#include "webconfig.h"
 #include <WiFi.h>
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
@@ -12,7 +12,6 @@
 
 static AsyncWebServer server(80);
 static std::atomic<bool> configDirty{false};
-static constexpr size_t MAX_CONFIG_BYTES = 16 * 1024;
 
 bool webuiConfigDirty() {
   return configDirty.exchange(false, std::memory_order_acq_rel);
@@ -24,6 +23,37 @@ static void sendJson(AsyncWebServerRequest* req, int status, const char* body) {
   req->send(response);
 }
 
+static void sendIndex(AsyncWebServerRequest* req) {
+  AsyncWebServerResponse* response =
+    req->beginResponse(LittleFS, "/index.html", "text/html");
+  if (response == nullptr) {
+    req->send(404, "text/plain", "index.html no encontrado");
+    return;
+  }
+  response->addHeader("Cache-Control", "no-store");
+  req->send(response);
+}
+
+static std::string readStoredConfig() {
+  std::string config = storeRead("/config.json");
+  if (config.empty()) config = storeRead("/config.example.json");
+  return config;
+}
+
+static void sendConfigError(AsyncWebServerRequest* req,
+                            const WebConfigResult& result) {
+  int status = 500;
+  if (result.error == WebConfigError::InvalidJson ||
+      result.error == WebConfigError::InvalidRoot)
+    status = 400;
+  else if (result.error == WebConfigError::InvalidSchema)
+    status = 422;
+  std::string body = "{\"ok\":false,\"error\":\"";
+  body += result.message;
+  body += "\"}";
+  sendJson(req, status, body.c_str());
+}
+
 static bool isJsonContentType(const String& value) {
   int separator = value.indexOf(';');
   String mediaType = separator < 0 ? value : value.substring(0, separator);
@@ -33,7 +63,7 @@ static bool isJsonContentType(const String& value) {
 
 static void collectConfigBody(AsyncWebServerRequest* req, uint8_t* data,
                               size_t len, size_t index, size_t total) {
-  if (total == 0 || total > MAX_CONFIG_BYTES) return;
+  if (total == 0 || total > WEB_CONFIG_MAX_BYTES) return;
   if (index > total || len > total - index) return;
 
   if (index == 0) {
@@ -50,7 +80,7 @@ static void saveConfig(AsyncWebServerRequest* req) {
     sendJson(req, 400, "{\"ok\":false,\"error\":\"body vacio\"}");
     return;
   }
-  if (contentLength > MAX_CONFIG_BYTES) {
+  if (contentLength > WEB_CONFIG_MAX_BYTES) {
     sendJson(req, 413, "{\"ok\":false,\"error\":\"config demasiado grande\"}");
     return;
   }
@@ -65,18 +95,15 @@ static void saveConfig(AsyncWebServerRequest* req) {
   }
 
   char* body = static_cast<char*>(req->_tempObject);
-  JsonDocument doc;
-  DeserializationError error = deserializeJson(doc, body, contentLength);
-  if (error == DeserializationError::NoMemory) {
-    sendJson(req, 500, "{\"ok\":false,\"error\":\"sin memoria para validar JSON\"}");
-    return;
-  }
-  if (error || !doc.is<JsonObject>()) {
-    sendJson(req, 400, "{\"ok\":false,\"error\":\"config JSON invalido\"}");
+  std::string current = readStoredConfig();
+  WebConfigResult prepared =
+    webconfigPrepare(std::string(body, contentLength), current);
+  if (!prepared.ok()) {
+    sendConfigError(req, prepared);
     return;
   }
 
-  if (!storeWrite("/config.json", std::string(body, contentLength))) {
+  if (!storeWrite("/config.json", prepared.json)) {
     sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo guardar config.json\"}");
     return;
   }
@@ -104,13 +131,17 @@ void webuiBegin() {
   server.on("/api/status", HTTP_GET, handleStatus);
 
   server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {
-    std::string cfg = storeRead("/config.json");
-    if (cfg.empty()) cfg = storeRead("/config.example.json");
+    std::string cfg = readStoredConfig();
     if (cfg.empty()) {
       sendJson(req, 404, "{\"error\":\"config no encontrado\"}");
       return;
     }
-    sendJson(req, 200, cfg.c_str());
+    WebConfigResult redacted = webconfigRedact(cfg);
+    if (!redacted.ok()) {
+      sendConfigError(req, redacted);
+      return;
+    }
+    sendJson(req, 200, redacted.json.c_str());
   });
 
   // POST /api/config con el body JSON completo (subido como raw body).
@@ -122,11 +153,16 @@ void webuiBegin() {
     else sendJson(req, 200, snap.c_str());
   });
 
-  server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+  server.on("/", HTTP_GET, sendIndex);
 
   server.onNotFound([](AsyncWebServerRequest* req) {
-    // portal cautivo: cualquier ruta desconocida cae a la web de config
-    req->send(LittleFS, "/index.html", "text/html");
+    const String path = req->url();
+    if (path == "/api" || path.startsWith("/api/")) {
+      sendJson(req, 404, "{\"ok\":false,\"error\":\"ruta API no encontrada\"}");
+      return;
+    }
+    // Portal cautivo: las rutas no API desconocidas caen al único HTML público.
+    sendIndex(req);
   });
 
   server.begin();
