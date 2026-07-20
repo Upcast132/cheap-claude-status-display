@@ -9,6 +9,14 @@ std::string optStr(const Widget& w, const char* key){
   if (deserializeJson(doc, w.opt)) return "";
   return std::string(doc[key] | "");
 }
+bool parseWifiNets(const std::string& json, std::vector<std::pair<std::string,std::string>>& out){
+  JsonDocument doc;
+  if (deserializeJson(doc, json)) return false;
+  out.clear();
+  for (JsonObjectConst o : doc["wifi"].as<JsonArrayConst>())
+    out.push_back({std::string(o["ssid"]|""), std::string(o["pass"]|"")});
+  return true;
+}
 bool parseLayout(const std::string& json, std::vector<Widget>& out){
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;

@@ -17,5 +17,16 @@ int main(){
   CHECK(optStr(ws[3], "path") == "/gato.jpg");
   CHECK(optStr(ws[3], "no-existe") == "");
   CHECK(optStr(ws[0], "path") == "");   // widget sin options
+  // parseWifiNets: redes {ssid,pass} del config.json
+  const char* cfgWifi = R"({"wifi":[{"ssid":"casa","pass":"secreta"},{"ssid":"taller","pass":""}]})";
+  std::vector<std::pair<std::string,std::string>> nets;
+  CHECK(parseWifiNets(cfgWifi, nets));
+  CHECK_EQ((int)nets.size(), 2);
+  CHECK(nets[0].first=="casa" && nets[0].second=="secreta");
+  CHECK(nets[1].first=="taller" && nets[1].second=="");
+  nets.clear();
+  CHECK(parseWifiNets(R"({"widgets":[]})", nets));   // sin sección wifi → ok, lista vacía
+  CHECK_EQ((int)nets.size(), 0);
+  CHECK(!parseWifiNets("basura", nets));
   RUN_DONE();
 }
