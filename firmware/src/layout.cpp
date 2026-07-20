@@ -17,6 +17,17 @@ bool parseWifiNets(const std::string& json, std::vector<std::pair<std::string,st
     out.push_back({std::string(o["ssid"]|""), std::string(o["pass"]|"")});
   return true;
 }
+bool parseBridgeCfg(const std::string& json, BridgeCfg& out){
+  JsonDocument doc;
+  if (deserializeJson(doc, json)) return false;
+  JsonObjectConst b = doc["bridge"].as<JsonObjectConst>();
+  out.host = b["host"] | "claude-bridge.local";
+  out.ip = std::string(b["ip"] | "");
+  out.token = std::string(b["token"] | "");
+  out.port = b["port"] | 8787;
+  out.pollSeconds = b["poll_seconds"] | 60;
+  return true;
+}
 bool parseLayout(const std::string& json, std::vector<Widget>& out){
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;

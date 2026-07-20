@@ -9,3 +9,5 @@ bool inBounds(const Widget& w);
 std::string optStr(const Widget& w, const char* key);  // string de options; "" si no está
 // redes {ssid,pass} de la sección wifi del config.json; false solo si el JSON es inválido
 bool parseWifiNets(const std::string& configJson, std::vector<std::pair<std::string,std::string>>& out);
+struct BridgeCfg { std::string host="claude-bridge.local", ip, token; int port=8787, pollSeconds=60; };
+bool parseBridgeCfg(const std::string& configJson, BridgeCfg& out);  // defaults si falta la sección

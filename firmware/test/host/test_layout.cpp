@@ -28,5 +28,17 @@ int main(){
   CHECK(parseWifiNets(R"({"widgets":[]})", nets));   // sin sección wifi → ok, lista vacía
   CHECK_EQ((int)nets.size(), 0);
   CHECK(!parseWifiNets("basura", nets));
+  // parseBridgeCfg: sección bridge con defaults
+  BridgeCfg bc;
+  CHECK(parseBridgeCfg(R"({"bridge":{"host":"claude-bridge.local","ip":"","port":8787,"token":"t1","poll_seconds":30}})", bc));
+  CHECK(bc.host=="claude-bridge.local" && bc.ip=="" && bc.token=="t1");
+  CHECK_EQ(bc.port, 8787);
+  CHECK_EQ(bc.pollSeconds, 30);
+  BridgeCfg bc2;
+  CHECK(parseBridgeCfg(R"({"widgets":[]})", bc2));   // sin sección → defaults
+  CHECK(bc2.host=="claude-bridge.local");
+  CHECK_EQ(bc2.port, 8787);
+  CHECK_EQ(bc2.pollSeconds, 60);
+  CHECK(!parseBridgeCfg("basura", bc2));
   RUN_DONE();
 }
