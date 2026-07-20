@@ -9,6 +9,7 @@ for t in test_*.cpp; do
   found=1
   base="${t%.cpp}"
   mod="$SRC/${base#test_}.cpp"
-  g++ $INC "$t" $( [ -f "$mod" ] && echo "$mod" ) -o "/tmp/$base" && "/tmp/$base"
+  g++ $INC "$t" $( [ -f "$mod" ] && echo "$mod" ) -o "/tmp/$base"
+  "/tmp/$base"
 done
 [ "$found" = 1 ] && echo "Todos los tests de host pasaron." || echo "No hay tests aún."

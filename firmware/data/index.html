@@ -178,7 +178,8 @@
   }
 
   .display-panel,
-  .inspector {
+  .inspector,
+  .operations-panel {
     min-width: 0;
     border: 1px solid var(--bezel);
     background: var(--panel);
@@ -191,6 +192,10 @@
 
   .inspector {
     position: relative;
+    padding: clamp(14px, 2.5vw, 22px);
+  }
+
+  .operations-panel {
     padding: clamp(14px, 2.5vw, 22px);
   }
 
@@ -343,7 +348,10 @@
   }
 
   select,
-  input[type="number"] {
+  input[type="number"],
+  input[type="text"],
+  input[type="password"],
+  input[type="file"] {
     width: 100%;
     border: 1px solid var(--bezel);
     border-radius: 0;
@@ -358,6 +366,25 @@
     color: var(--amber);
     font-family: var(--utility);
     font-size: 13px;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="file"] { padding: 8px 10px; }
+
+  input[type="file"] {
+    min-height: 46px;
+    color: var(--muted);
+    font-family: var(--utility);
+    font-size: 11px;
+  }
+
+  input[type="file"]::file-selector-button {
+    min-height: 30px;
+    margin-right: 10px;
+    border: 0;
+    background: var(--bezel);
+    color: var(--ink);
   }
 
   input:invalid,
@@ -555,6 +582,159 @@
     margin-top: 10px;
   }
 
+  .operations-head {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--bezel);
+  }
+
+  .operations-head h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+
+  .storage-readout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    font: 11px var(--utility);
+  }
+
+  .storage-readout progress {
+    width: 100%;
+    height: 12px;
+    border: 1px solid var(--bezel);
+    border-radius: 0;
+    background: var(--panel-deep);
+  }
+
+  .storage-readout progress::-webkit-progress-bar { background: var(--panel-deep); }
+  .storage-readout progress::-webkit-progress-value { background: var(--phosphor); }
+  .storage-readout progress::-moz-progress-bar { background: var(--phosphor); }
+
+  .compact-form,
+  .assignment-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--bezel);
+    background: #0e151d;
+  }
+
+  .compact-form button,
+  .assignment-panel button {
+    align-self: end;
+    min-width: 120px;
+    padding: 8px 14px;
+    border-color: var(--phosphor);
+    color: var(--phosphor);
+  }
+
+  .assignment-panel { margin-top: 10px; }
+
+  .assignment-copy {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .operation-message {
+    min-height: 22px;
+    margin: 9px 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .operation-message[data-state="error"] { color: var(--danger); }
+  .operation-message[data-state="success"] { color: var(--phosphor); }
+  .operation-message[data-state="warning"] { color: var(--amber); }
+
+  .resource-list {
+    display: grid;
+    gap: 7px;
+  }
+
+  .resource-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 10px;
+    border: 1px solid var(--bezel);
+    background: #0e151d;
+  }
+
+  .resource-name {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--utility);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .resource-meta {
+    color: var(--muted);
+    font: 10px var(--utility);
+    white-space: nowrap;
+  }
+
+  .resource-delete {
+    min-width: 78px;
+    padding: 7px 10px;
+    color: var(--danger);
+  }
+
+  .wifi-tools {
+    display: grid;
+    gap: 10px;
+  }
+
+  .scan-strip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .scan-strip button {
+    min-width: 132px;
+    padding: 8px 14px;
+    color: var(--phosphor);
+  }
+
+  .wifi-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--bezel);
+    background: #0e151d;
+  }
+
+  .wifi-form button {
+    align-self: end;
+    min-width: 118px;
+    padding: 8px 12px;
+    border-color: var(--phosphor);
+    color: var(--phosphor);
+  }
+
+  .subsection-title {
+    margin: 14px 0 8px;
+    color: var(--amber);
+    font: 11px var(--utility);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
   [hidden] { display: none !important; }
 
   @media (max-width: 880px) {
@@ -562,6 +742,7 @@
     .workspace { grid-template-columns: 1fr; }
     .display-panel { order: 1; }
     .inspector { order: 2; }
+    .operations-panel { order: 3; }
   }
 
   @media (max-width: 590px) {
@@ -598,6 +779,22 @@
     .save-button { width: 100%; }
     .screen-readout { display: grid; gap: 3px; }
     .screen-readout span:last-child { text-align: left; }
+
+    .compact-form,
+    .assignment-panel,
+    .wifi-form,
+    .scan-strip { grid-template-columns: 1fr; }
+
+    .compact-form button,
+    .assignment-panel button,
+    .wifi-form button,
+    .scan-strip button { width: 100%; }
+
+    .resource-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .resource-delete { grid-column: 1 / -1; width: 100%; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -708,6 +905,73 @@
     </form>
     <button id="retry-button" class="retry-button" type="button" hidden>Volver a intentar</button>
   </section>
+
+  <section id="assets" class="operations-panel" aria-labelledby="assets-heading">
+    <header class="operations-head">
+      <p class="section-kicker">LittleFS</p>
+      <h2 id="assets-heading">Imágenes</h2>
+      <p class="section-copy">Carga JPG o GIF y asígnalo al widget de imagen seleccionado.</p>
+    </header>
+
+    <div class="storage-readout">
+      <progress id="storage-progress" value="0" max="1" aria-label="Espacio usado de LittleFS"></progress>
+      <span id="storage-copy">Espacio no disponible</span>
+    </div>
+
+    <form id="asset-upload-form" class="compact-form">
+      <label for="asset-file">
+        <span class="field-label">Archivo JPG / GIF</span>
+        <input id="asset-file" name="asset" type="file" accept=".jpg,.jpeg,.gif,image/jpeg,image/gif" aria-required="true">
+      </label>
+      <button id="asset-upload-button" type="submit">Subir archivo</button>
+    </form>
+    <p id="asset-message" class="operation-message" role="status" aria-live="polite">Leyendo assets…</p>
+    <div id="asset-list" class="resource-list" aria-busy="true"></div>
+
+    <div class="assignment-panel">
+      <label for="asset-select">
+        <span class="field-label">Asset disponible</span>
+        <select id="asset-select"></select>
+      </label>
+      <button id="asset-assign-button" type="button" disabled>Asignar al widget</button>
+      <p id="asset-assignment-copy" class="assignment-copy">Selecciona un widget imagen o gif en el editor.</p>
+    </div>
+  </section>
+
+  <section id="wifi" class="operations-panel" aria-labelledby="wifi-heading">
+    <header class="operations-head">
+      <p class="section-kicker">Conectividad</p>
+      <h2 id="wifi-heading">WiFi</h2>
+      <p class="section-copy">Administra redes sin revelar claves guardadas. Los cambios se usan en la próxima conexión.</p>
+    </header>
+
+    <div class="wifi-tools">
+      <div class="scan-strip">
+        <button id="wifi-scan-button" type="button">Escanear redes</button>
+        <label for="wifi-scan-select">
+          <span class="field-label">Redes detectadas</span>
+          <select id="wifi-scan-select" disabled>
+            <option value="">Ejecuta un escaneo</option>
+          </select>
+        </label>
+      </div>
+
+      <form id="wifi-form" class="wifi-form">
+        <label for="wifi-ssid">
+          <span class="field-label">SSID</span>
+          <input id="wifi-ssid" name="ssid" type="text" maxlength="32" autocomplete="off" aria-required="true">
+        </label>
+        <label for="wifi-pass">
+          <span class="field-label">Clave (vacía conserva / red abierta)</span>
+          <input id="wifi-pass" name="pass" type="password" maxlength="63" autocomplete="new-password">
+        </label>
+        <button id="wifi-save-button" type="submit">Guardar red</button>
+      </form>
+    </div>
+    <p id="wifi-message" class="operation-message" role="status" aria-live="polite">Las claves nunca se muestran en esta página.</p>
+    <h3 class="subsection-title">Redes guardadas</h3>
+    <div id="wifi-saved-list" class="resource-list"></div>
+  </section>
 </main>
 
 <script>
@@ -754,6 +1018,10 @@
   var selectedIndex = -1;
   var dirty = false;
   var saving = false;
+  var assets = [];
+  var uploadingAsset = false;
+  var scanningWifi = false;
+  var wifiMutating = false;
 
   var deviceStatus = document.getElementById("device-status");
   var deviceMeta = document.getElementById("device-meta");
@@ -772,6 +1040,24 @@
   var saveState = document.getElementById("save-state");
   var saveButton = document.getElementById("save-button");
   var retryButton = document.getElementById("retry-button");
+  var storageProgress = document.getElementById("storage-progress");
+  var storageCopy = document.getElementById("storage-copy");
+  var assetUploadForm = document.getElementById("asset-upload-form");
+  var assetFile = document.getElementById("asset-file");
+  var assetUploadButton = document.getElementById("asset-upload-button");
+  var assetMessage = document.getElementById("asset-message");
+  var assetList = document.getElementById("asset-list");
+  var assetSelect = document.getElementById("asset-select");
+  var assetAssignButton = document.getElementById("asset-assign-button");
+  var assetAssignmentCopy = document.getElementById("asset-assignment-copy");
+  var wifiScanButton = document.getElementById("wifi-scan-button");
+  var wifiScanSelect = document.getElementById("wifi-scan-select");
+  var wifiForm = document.getElementById("wifi-form");
+  var wifiSsid = document.getElementById("wifi-ssid");
+  var wifiPass = document.getElementById("wifi-pass");
+  var wifiSaveButton = document.getElementById("wifi-save-button");
+  var wifiMessage = document.getElementById("wifi-message");
+  var wifiSavedList = document.getElementById("wifi-saved-list");
 
   function makeElement(tag, className, text) {
     var node = document.createElement(tag);
@@ -807,7 +1093,7 @@
   }
 
   function updateSaveButton() {
-    saveButton.disabled = !dirty || saving || config === null;
+    saveButton.disabled = !dirty || saving || wifiMutating || config === null;
     saveButton.textContent = saving ? "Guardando…" : "Guardar y aplicar";
   }
 
@@ -986,6 +1272,7 @@
     previewLayer.replaceChildren(fragment);
     visibilityReadout.textContent =
       visibleCount + " visibles · " + widgets.length + " total";
+    updateAssetAssignment();
 
     if (selectedIndex < 0 || selectedIndex >= widgets.length) {
       selectionReadout.textContent = "Ningún widget seleccionado";
@@ -999,10 +1286,14 @@
       return;
     }
     var visibility = selected.visible === false ? " · oculto" : "";
+    var selectedPath = selected.options && typeof selected.options === "object" &&
+      !Array.isArray(selected.options) && typeof selected.options.path === "string"
+      ? " · " + selected.options.path
+      : "";
     selectionReadout.textContent =
       displayString(selected.id) + " · x " + displayString(selected.x) +
       " y " + displayString(selected.y) + " w " + displayString(selected.w) +
-      " h " + displayString(selected.h) + visibility;
+      " h " + displayString(selected.h) + visibility + selectedPath;
   }
 
   function makeNumberField(widget, index, key, label, maximum) {
@@ -1308,6 +1599,418 @@
     }
   }
 
+  function setOperationMessage(node, state, message) {
+    node.dataset.state = state;
+    node.textContent = message;
+  }
+
+  function responseMessage(response, data, fallback) {
+    if (data && typeof data.error === "string") return data.error;
+    return fallback || "HTTP " + response.status;
+  }
+
+  function formatBytes(value) {
+    var bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes < 0) return "—";
+    if (bytes >= 1024 * 1024)
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    if (bytes >= 1024) return Math.round(bytes / 1024) + " KB";
+    return Math.round(bytes) + " B";
+  }
+
+  function byteLength(value) {
+    return new Blob([value]).size;
+  }
+
+  function updateStorage(status) {
+    var total = Number(status && status.fs_total);
+    var used = Number(status && status.fs_used);
+    var free = Number(status && status.fs_free);
+    if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(used)) {
+      storageProgress.value = 0;
+      storageProgress.max = 1;
+      storageCopy.textContent = "Espacio no disponible";
+      storageProgress.setAttribute("aria-valuetext", "Espacio no disponible");
+      return;
+    }
+    storageProgress.max = total;
+    storageProgress.value = Math.min(total, Math.max(0, used));
+    storageCopy.textContent = formatBytes(used) + " usados · " + formatBytes(free) + " libres";
+    storageProgress.setAttribute(
+      "aria-valuetext",
+      formatBytes(used) + " usados de " + formatBytes(total)
+    );
+  }
+
+  function assetKind(name) {
+    return /\.gif$/i.test(name) ? "GIF" : "JPG";
+  }
+
+  function renderAssetSelect() {
+    var previous = assetSelect.value;
+    var fragment = document.createDocumentFragment();
+    if (assets.length === 0) {
+      var empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "No hay assets";
+      fragment.appendChild(empty);
+    } else {
+      assets.forEach(function (asset) {
+        var option = document.createElement("option");
+        option.value = asset.path;
+        option.textContent = asset.name + " · " + assetKind(asset.name);
+        fragment.appendChild(option);
+      });
+    }
+    assetSelect.replaceChildren(fragment);
+    if (assets.some(function (asset) { return asset.path === previous; }))
+      assetSelect.value = previous;
+    updateAssetAssignment();
+  }
+
+  function updateAssetAssignment() {
+    var widget = selectedIndex >= 0 && selectedIndex < widgets.length
+      ? widgets[selectedIndex] : null;
+    var editable = isWidgetObject(widget) &&
+      (widget.type === "imagen" || widget.type === "gif");
+    var selectedAsset = assets.find(function (asset) {
+      return asset.path === assetSelect.value;
+    });
+    var compatible = editable && selectedAsset &&
+      ((widget.type === "gif" && assetKind(selectedAsset.name) === "GIF") ||
+       (widget.type === "imagen" && assetKind(selectedAsset.name) === "JPG"));
+    assetAssignButton.disabled = !compatible;
+
+    if (!editable) {
+      assetAssignmentCopy.textContent = "Selecciona un widget imagen o gif en el editor.";
+      return;
+    }
+    var currentPath = widget.options && typeof widget.options === "object" &&
+      !Array.isArray(widget.options) && typeof widget.options.path === "string"
+      ? widget.options.path : "sin asset";
+    assetAssignmentCopy.textContent =
+      widget.id + " · tipo " + widget.type + " · actual " + currentPath +
+      (selectedAsset && !compatible ? " · el formato elegido no coincide" : "");
+  }
+
+  function renderAssets() {
+    var fragment = document.createDocumentFragment();
+    if (assets.length === 0) {
+      fragment.appendChild(makeElement("p", "empty-state", "No hay imágenes cargadas."));
+    } else {
+      assets.forEach(function (asset) {
+        var row = makeElement("article", "resource-row");
+        var name = makeElement("span", "resource-name", asset.name);
+        name.title = asset.name;
+        var meta = makeElement(
+          "span", "resource-meta", assetKind(asset.name) + " · " + formatBytes(asset.size)
+        );
+        var remove = makeElement("button", "resource-delete", "Borrar");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "Borrar asset " + asset.name);
+        remove.addEventListener("click", function () { deleteAsset(asset, remove); });
+        row.appendChild(name);
+        row.appendChild(meta);
+        row.appendChild(remove);
+        fragment.appendChild(row);
+      });
+    }
+    assetList.replaceChildren(fragment);
+    assetList.setAttribute("aria-busy", "false");
+    renderAssetSelect();
+  }
+
+  async function loadAssets() {
+    assetList.setAttribute("aria-busy", "true");
+    setOperationMessage(assetMessage, "loading", "Leyendo assets…");
+    try {
+      var response = await fetch("/api/assets", { cache: "no-store" });
+      var data = await readJsonResponse(response);
+      if (!response.ok || !data || !Array.isArray(data.assets))
+        throw makeRequestError(response.status, responseMessage(response, data, "Lista inválida"));
+      assets = data.assets.filter(function (asset) {
+        return asset && typeof asset.name === "string" &&
+          typeof asset.path === "string" && Number.isFinite(Number(asset.size));
+      });
+      renderAssets();
+      setOperationMessage(
+        assetMessage, "ready",
+        assets.length + (assets.length === 1 ? " asset disponible." : " assets disponibles.")
+      );
+    } catch (error) {
+      assets = [];
+      renderAssets();
+      setOperationMessage(assetMessage, "error", "No se pudieron listar los assets: " + error.message);
+    }
+  }
+
+  async function uploadAsset(event) {
+    event.preventDefault();
+    if (uploadingAsset) return;
+    var file = assetFile.files && assetFile.files[0];
+    if (!file) {
+      setOperationMessage(assetMessage, "error", "Selecciona un archivo JPG o GIF.");
+      return;
+    }
+    if (!/\.(jpe?g|gif)$/i.test(file.name)) {
+      setOperationMessage(assetMessage, "error", "Solo se permiten extensiones JPG, JPEG o GIF.");
+      return;
+    }
+
+    uploadingAsset = true;
+    assetUploadButton.disabled = true;
+    assetUploadButton.textContent = "Subiendo…";
+    setOperationMessage(assetMessage, "loading", "Subiendo " + file.name + "…");
+    try {
+      var body = new FormData();
+      body.append("asset", file, file.name);
+      var response = await fetch("/api/asset", { method: "POST", body: body });
+      var data = await readJsonResponse(response);
+      if (!response.ok || !data || data.ok !== true)
+        throw makeRequestError(response.status, responseMessage(response, data, "Upload rechazado"));
+      assetFile.value = "";
+      await Promise.all([loadAssets(), loadStatus()]);
+      setOperationMessage(assetMessage, "success", "Asset " + data.name + " guardado.");
+    } catch (error) {
+      setOperationMessage(assetMessage, "error", "No se subió el asset: " + error.message);
+    } finally {
+      uploadingAsset = false;
+      assetUploadButton.disabled = false;
+      assetUploadButton.textContent = "Subir archivo";
+    }
+  }
+
+  async function deleteAsset(asset, button) {
+    if (!window.confirm("¿Borrar " + asset.name + " de LittleFS?")) return;
+    button.disabled = true;
+    setOperationMessage(assetMessage, "loading", "Borrando " + asset.name + "…");
+    try {
+      var response = await fetch(
+        "/api/asset?name=" + encodeURIComponent(asset.name), { method: "DELETE" }
+      );
+      var data = await readJsonResponse(response);
+      if (!response.ok || !data || data.ok !== true)
+        throw makeRequestError(response.status, responseMessage(response, data, "Borrado rechazado"));
+      await Promise.all([loadAssets(), loadStatus()]);
+      setOperationMessage(assetMessage, "success", "Asset borrado.");
+    } catch (error) {
+      button.disabled = false;
+      setOperationMessage(assetMessage, "error", "No se borró el asset: " + error.message);
+    }
+  }
+
+  function assignAsset() {
+    var widget = selectedIndex >= 0 && selectedIndex < widgets.length
+      ? widgets[selectedIndex] : null;
+    var asset = assets.find(function (item) { return item.path === assetSelect.value; });
+    if (!isWidgetObject(widget) || (widget.type !== "imagen" && widget.type !== "gif") || !asset) {
+      setOperationMessage(assetMessage, "error", "Selecciona un widget imagen/gif y un asset compatible.");
+      return;
+    }
+    if ((widget.type === "gif") !== (assetKind(asset.name) === "GIF")) {
+      setOperationMessage(assetMessage, "error", "El formato del asset no coincide con el tipo de widget.");
+      return;
+    }
+    if (widget.options !== undefined &&
+        (!widget.options || typeof widget.options !== "object" || Array.isArray(widget.options))) {
+      setOperationMessage(assetMessage, "error", "options del widget no es un objeto y no se puede preservar.");
+      return;
+    }
+    if (!widget.options) widget.options = {};
+    widget.options.path = asset.path;
+    markDirty();
+    drawPreview();
+    setOperationMessage(
+      assetMessage, "success",
+      asset.name + " asignado a " + widget.id + ". Pulsa Guardar y aplicar."
+    );
+  }
+
+  function renderSavedWifi() {
+    var networks = config && Array.isArray(config.wifi) ? config.wifi : [];
+    var fragment = document.createDocumentFragment();
+    if (networks.length === 0) {
+      fragment.appendChild(makeElement("p", "empty-state", "No hay redes guardadas."));
+    } else {
+      networks.forEach(function (network) {
+        if (!network || typeof network.ssid !== "string") return;
+        var row = makeElement("article", "resource-row");
+        var name = makeElement("span", "resource-name", network.ssid);
+        name.title = network.ssid;
+        var meta = makeElement("span", "resource-meta", "Clave no expuesta");
+        var remove = makeElement("button", "resource-delete", "Borrar");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "Borrar red " + network.ssid);
+        remove.addEventListener("click", function () {
+          deleteSavedWifi(network.ssid, remove);
+        });
+        row.appendChild(name);
+        row.appendChild(meta);
+        row.appendChild(remove);
+        fragment.appendChild(row);
+      });
+    }
+    wifiSavedList.replaceChildren(fragment);
+  }
+
+  function syncLocalWifiUpsert(ssid) {
+    if (!config) return;
+    if (!Array.isArray(config.wifi)) config.wifi = [];
+    var match = null;
+    config.wifi = config.wifi.filter(function (network) {
+      if (!network || network.ssid !== ssid) return true;
+      if (match === null) {
+        match = network;
+        return true;
+      }
+      return false;
+    });
+    if (match === null) config.wifi.push({ ssid: ssid, pass: "" });
+    else match.pass = "";
+    renderSavedWifi();
+  }
+
+  async function saveWifiNetwork(event) {
+    event.preventDefault();
+    if (wifiMutating || saving) {
+      setOperationMessage(wifiMessage, "warning", "Espera a que termine el otro guardado.");
+      return;
+    }
+    var ssid = wifiSsid.value;
+    var pass = wifiPass.value;
+    var ssidBytes = byteLength(ssid);
+    var passBytes = byteLength(pass);
+    if (ssidBytes < 1 || ssidBytes > 32) {
+      setOperationMessage(wifiMessage, "error", "El SSID debe ocupar entre 1 y 32 bytes.");
+      return;
+    }
+    if (passBytes !== 0 && (passBytes < 8 || passBytes > 63)) {
+      setOperationMessage(wifiMessage, "error", "La clave debe estar vacía o tener entre 8 y 63 bytes.");
+      return;
+    }
+
+    wifiMutating = true;
+    wifiSaveButton.disabled = true;
+    updateSaveButton();
+    setOperationMessage(wifiMessage, "loading", "Guardando la red sin reconectar el dispositivo…");
+    try {
+      var response = await fetch("/api/wifi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ssid: ssid, pass: pass })
+      });
+      var data = await readJsonResponse(response);
+      if (!response.ok || !data || data.ok !== true)
+        throw makeRequestError(response.status, responseMessage(response, data, "Red rechazada"));
+      syncLocalWifiUpsert(ssid);
+      wifiPass.value = "";
+      setOperationMessage(
+        wifiMessage, "success",
+        "Red guardada. Se usará en la próxima conexión; la clave no se muestra."
+      );
+    } catch (error) {
+      setOperationMessage(wifiMessage, "error", "No se guardó la red: " + error.message);
+    } finally {
+      wifiMutating = false;
+      wifiSaveButton.disabled = false;
+      updateSaveButton();
+    }
+  }
+
+  async function deleteSavedWifi(ssid, button) {
+    if (wifiMutating || saving) {
+      setOperationMessage(wifiMessage, "warning", "Espera a que termine el otro guardado.");
+      return;
+    }
+    if (!window.confirm("¿Borrar la red " + ssid + "? La conexión actual no se cortará.")) return;
+    wifiMutating = true;
+    button.disabled = true;
+    updateSaveButton();
+    setOperationMessage(wifiMessage, "loading", "Borrando red guardada…");
+    try {
+      var response = await fetch(
+        "/api/wifi?ssid=" + encodeURIComponent(ssid), { method: "DELETE" }
+      );
+      var data = await readJsonResponse(response);
+      if (!response.ok || !data || data.ok !== true)
+        throw makeRequestError(response.status, responseMessage(response, data, "Borrado rechazado"));
+      if (config && Array.isArray(config.wifi)) {
+        config.wifi = config.wifi.filter(function (network) {
+          return !network || network.ssid !== ssid;
+        });
+      }
+      renderSavedWifi();
+      setOperationMessage(wifiMessage, "success", "Red borrada sin interrumpir la conexión actual.");
+    } catch (error) {
+      button.disabled = false;
+      setOperationMessage(wifiMessage, "error", "No se borró la red: " + error.message);
+    } finally {
+      wifiMutating = false;
+      updateSaveButton();
+    }
+  }
+
+  function renderScannedWifi(networks) {
+    var fragment = document.createDocumentFragment();
+    if (networks.length === 0) {
+      var empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "No se detectaron redes";
+      fragment.appendChild(empty);
+    } else {
+      var prompt = document.createElement("option");
+      prompt.value = "";
+      prompt.textContent = "Selecciona una red";
+      fragment.appendChild(prompt);
+      networks.forEach(function (network) {
+        if (!network || typeof network.ssid !== "string") return;
+        var option = document.createElement("option");
+        option.value = network.ssid;
+        option.textContent = network.ssid + " · " + Number(network.rssi) + " dBm";
+        fragment.appendChild(option);
+      });
+    }
+    wifiScanSelect.replaceChildren(fragment);
+    wifiScanSelect.disabled = networks.length === 0;
+  }
+
+  function delay(milliseconds) {
+    return new Promise(function (resolve) { window.setTimeout(resolve, milliseconds); });
+  }
+
+  async function scanWifi() {
+    if (scanningWifi) return;
+    scanningWifi = true;
+    wifiScanButton.disabled = true;
+    wifiScanButton.textContent = "Escaneando…";
+    setOperationMessage(wifiMessage, "loading", "Buscando redes sin cortar la conexión actual…");
+    try {
+      for (var attempt = 0; attempt < 20; attempt += 1) {
+        var response = await fetch("/api/wifi/scan", { cache: "no-store" });
+        var data = await readJsonResponse(response);
+        if (response.status === 202 && data && data.scanning === true) {
+          await delay(650);
+          continue;
+        }
+        if (!response.ok || !data || !Array.isArray(data.networks))
+          throw makeRequestError(response.status, responseMessage(response, data, "Escaneo rechazado"));
+        renderScannedWifi(data.networks);
+        setOperationMessage(
+          wifiMessage, "success",
+          "Escaneo completo: " + data.networks.length + " redes únicas."
+        );
+        return;
+      }
+      throw makeRequestError(408, "el escaneo tardó demasiado");
+    } catch (error) {
+      setOperationMessage(wifiMessage, "error", "No se pudo escanear: " + error.message);
+    } finally {
+      scanningWifi = false;
+      wifiScanButton.disabled = false;
+      wifiScanButton.textContent = "Escanear redes";
+    }
+  }
+
   async function requestConfig() {
     var response = await fetch("/api/config", { cache: "no-store" });
     var data = await readJsonResponse(response);
@@ -1334,6 +2037,7 @@
     controls.disabled = false;
     retryButton.hidden = true;
     renderRows();
+    renderSavedWifi();
     updateSaveButton();
   }
 
@@ -1387,16 +2091,18 @@
         ? Math.round(free / 1024) + " KB libres"
         : "almacenamiento sin dato";
       deviceMeta.textContent = "IP " + ip + " · " + storage;
+      updateStorage(data);
     } catch (_) {
       deviceStatus.dataset.state = "error";
       deviceStatus.textContent = "Estado no disponible";
       deviceMeta.textContent = "El editor aún puede reintentar la conexión";
+      updateStorage(null);
     }
   }
 
   async function saveLayout(event) {
     event.preventDefault();
-    if (config === null || saving || !validateAll()) return;
+    if (config === null || saving || wifiMutating || !validateAll()) return;
 
     var payload = JSON.stringify(config);
     var payloadBytes = new Blob([payload]).size;
@@ -1468,6 +2174,14 @@
   populatePalette();
   addButton.addEventListener("click", addWidget);
   form.addEventListener("submit", saveLayout);
+  assetUploadForm.addEventListener("submit", uploadAsset);
+  assetAssignButton.addEventListener("click", assignAsset);
+  assetSelect.addEventListener("change", updateAssetAssignment);
+  wifiForm.addEventListener("submit", saveWifiNetwork);
+  wifiScanButton.addEventListener("click", scanWifi);
+  wifiScanSelect.addEventListener("change", function () {
+    if (wifiScanSelect.value) wifiSsid.value = wifiScanSelect.value;
+  });
   retryButton.addEventListener("click", loadConfig);
   gridToggle.addEventListener("change", function () {
     gridLayer.hidden = !gridToggle.checked;
@@ -1477,6 +2191,7 @@
       return;
     loadStatus();
     loadConfig();
+    loadAssets();
   });
   window.addEventListener("beforeunload", function (event) {
     if (!dirty) return;
@@ -1486,6 +2201,7 @@
 
   loadStatus();
   loadConfig();
+  loadAssets();
 }());
 </script>
 </body>
