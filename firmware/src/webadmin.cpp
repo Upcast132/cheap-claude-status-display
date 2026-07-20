@@ -12,6 +12,102 @@ static std::string lowerAscii(const std::string& value) {
   return result;
 }
 
+bool webadminUploadBeginPart(WebAssetUploadGate& gate) {
+  if (gate.phase != WebAssetUploadPhase::Empty) {
+    gate.phase = WebAssetUploadPhase::Invalid;
+    return false;
+  }
+  gate.phase = WebAssetUploadPhase::Receiving;
+  gate.received = 0;
+  gate.parts = 1;
+  return true;
+}
+
+bool webadminUploadAcceptChunk(WebAssetUploadGate& gate, std::size_t index,
+                               std::size_t len, bool final) {
+  if (gate.phase != WebAssetUploadPhase::Receiving || index != gate.received) {
+    gate.phase = WebAssetUploadPhase::Invalid;
+    return false;
+  }
+  gate.received += len;
+  if (final) gate.phase = WebAssetUploadPhase::PartComplete;
+  return true;
+}
+
+bool webadminUploadCompleteRequest(WebAssetUploadGate& gate) {
+  if (gate.phase != WebAssetUploadPhase::PartComplete || gate.parts != 1 ||
+      gate.received == 0) {
+    gate.phase = WebAssetUploadPhase::Invalid;
+    return false;
+  }
+  gate.phase = WebAssetUploadPhase::RequestComplete;
+  return true;
+}
+
+bool webadminUploadPublishable(const WebAssetUploadGate& gate) {
+  return gate.phase == WebAssetUploadPhase::RequestComplete && gate.parts == 1 &&
+         gate.received > 0;
+}
+
+bool webadminUploadChunkFits(std::size_t freeBytes, std::size_t chunkBytes) {
+  return chunkBytes <= freeBytes;
+}
+
+WebAssetReference webadminAssetReference(const std::string& configJson,
+                                         const std::string& assetPath) {
+  JsonDocument doc;
+  if (deserializeJson(doc, configJson) || !doc.is<JsonObject>())
+    return WebAssetReference::InvalidConfig;
+
+  JsonVariantConst widgetsValue = doc["widgets"];
+  if (widgetsValue.isNull()) return WebAssetReference::NotReferenced;
+  if (!widgetsValue.is<JsonArrayConst>())
+    return WebAssetReference::InvalidConfig;
+
+  for (JsonVariantConst item : widgetsValue.as<JsonArrayConst>()) {
+    if (!item.is<JsonObjectConst>())
+      return WebAssetReference::InvalidConfig;
+    JsonObjectConst widget = item.as<JsonObjectConst>();
+    JsonVariantConst typeValue = widget["type"];
+    if (!typeValue.is<const char*>())
+      return WebAssetReference::InvalidConfig;
+    const std::string type = typeValue.as<std::string>();
+    if (type != "imagen" && type != "gif") continue;
+
+    JsonVariantConst optionsValue = widget["options"];
+    if (optionsValue.isNull()) continue;
+    if (!optionsValue.is<JsonObjectConst>())
+      return WebAssetReference::InvalidConfig;
+    JsonVariantConst pathValue = optionsValue["path"];
+    if (pathValue.isNull()) continue;
+    if (!pathValue.is<const char*>())
+      return WebAssetReference::InvalidConfig;
+
+    const std::string configured = pathValue.as<std::string>();
+    if (configured == assetPath ||
+        (!configured.empty() && configured[0] != '/' &&
+         "/" + configured == assetPath))
+      return WebAssetReference::Referenced;
+  }
+  return WebAssetReference::NotReferenced;
+}
+
+bool webadminIsUploadTempPath(const std::string& path) {
+  constexpr const char* prefix = "/.upload-";
+  constexpr const char* suffix = ".tmp";
+  constexpr std::size_t hexBytes = 8;
+  const std::size_t prefixBytes = std::strlen(prefix);
+  const std::size_t suffixBytes = std::strlen(suffix);
+  if (path.size() != prefixBytes + hexBytes + suffixBytes ||
+      path.compare(0, prefixBytes, prefix) != 0 ||
+      path.compare(path.size() - suffixBytes, suffixBytes, suffix) != 0)
+    return false;
+  for (std::size_t i = prefixBytes; i < prefixBytes + hexBytes; ++i) {
+    if (!std::isxdigit(static_cast<unsigned char>(path[i]))) return false;
+  }
+  return true;
+}
+
 AssetNameResult webadminAssetName(const std::string& name) {
   if (name.empty())
     return {AssetNameError::Empty, "", "", "nombre de asset vacio"};

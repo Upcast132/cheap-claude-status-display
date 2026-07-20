@@ -27,6 +27,34 @@ bool storeWrite(const char* path, const std::string& content) {
   return n == content.size();
 }
 
+bool storeWriteAtomic(const char* path, const std::string& content) {
+  if (path == nullptr || path[0] != '/') return false;
+  const std::string tempPath = std::string(path) + ".tmp";
+  if (LittleFS.exists(tempPath.c_str()) &&
+      !LittleFS.remove(tempPath.c_str()))
+    return false;
+
+  File temp = LittleFS.open(tempPath.c_str(), "w");
+  if (!temp) return false;
+  const size_t written =
+    temp.write(reinterpret_cast<const uint8_t*>(content.data()), content.size());
+  temp.flush();
+  temp.close();
+  if (written != content.size()) {
+    LittleFS.remove(tempPath.c_str());
+    return false;
+  }
+
+  File verify = LittleFS.open(tempPath.c_str(), "r");
+  const bool complete = verify && verify.size() == content.size();
+  if (verify) verify.close();
+  if (!complete || !LittleFS.rename(tempPath.c_str(), path)) {
+    LittleFS.remove(tempPath.c_str());
+    return false;
+  }
+  return true;
+}
+
 void saveSnapshot(const std::string& json, long epoch) {
   storeWrite("/snapshot.json", json);
   storeWrite("/snapshot.epoch", std::to_string(epoch));

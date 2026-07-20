@@ -152,7 +152,7 @@ static void saveConfig(AsyncWebServerRequest* req) {
     return;
   }
 
-  if (!storeWrite("/config.json", prepared.json)) {
+  if (!storeWriteAtomic("/config.json", prepared.json)) {
     sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo guardar config.json\"}");
     return;
   }
@@ -225,22 +225,54 @@ static void releaseAssetReservation(const std::string& path) {
   giveAssetMutex();
 }
 
+static void cleanupStaleAssetUploads() {
+  if (!takeAssetMutex()) {
+    Serial.println("[webui] no se pudo bloquear limpieza de uploads");
+    return;
+  }
+
+  std::vector<std::string> stale;
+  File root = LittleFS.open("/");
+  if (root && root.isDirectory()) {
+    File file = root.openNextFile();
+    while (file) {
+      if (!file.isDirectory()) {
+        std::string path = file.name();
+        if (!path.empty() && path[0] != '/') path.insert(path.begin(), '/');
+        if (webadminIsUploadTempPath(path)) stale.push_back(path);
+      }
+      file.close();
+      file = root.openNextFile();
+    }
+    root.close();
+  }
+  for (const std::string& path : stale) {
+    if (LittleFS.remove(path.c_str()))
+      Serial.printf("[webui] upload temporal obsoleto eliminado: %s\n",
+                    path.c_str());
+    else
+      Serial.printf("[webui] no se pudo eliminar temporal obsoleto: %s\n",
+                    path.c_str());
+  }
+  giveAssetMutex();
+}
+
 struct AssetUploadState {
   File file;
+  WebAssetUploadGate gate;
   std::string name;
   std::string finalPath;
   std::string tempPath;
   std::string message;
-  size_t received = 0;
   int status = 500;
   bool reserved = false;
-  bool done = false;
+  bool published = false;
   bool failed = false;
 };
 
 static void abandonAssetUpload(AssetUploadState* state, int status,
                                const char* message) {
-  if (state == nullptr || state->failed || state->done) return;
+  if (state == nullptr || state->failed || state->published) return;
   state->failed = true;
   state->status = status;
   state->message = message;
@@ -255,7 +287,8 @@ static void abandonAssetUpload(AssetUploadState* state, int status,
 static void disposeAssetUpload(AsyncWebServerRequest* req) {
   auto* state = static_cast<AssetUploadState*>(req->_tempObject);
   if (state == nullptr) return;
-  if (!state->done) abandonAssetUpload(state, state->status, state->message.c_str());
+  if (!state->published)
+    abandonAssetUpload(state, state->status, state->message.c_str());
   state->~AssetUploadState();
   free(state);
   req->_tempObject = nullptr;
@@ -276,14 +309,7 @@ static bool reserveAssetPath(AssetUploadState* state) {
 static void beginAssetUpload(AsyncWebServerRequest* req, const String& filename) {
   if (req->_tempObject != nullptr) {
     auto* existing = static_cast<AssetUploadState*>(req->_tempObject);
-    if (existing->done) {
-      if (takeAssetMutex()) {
-        LittleFS.remove(existing->finalPath.c_str());
-        giveAssetMutex();
-      }
-      existing->done = false;
-      existing->failed = false;
-    }
+    webadminUploadBeginPart(existing->gate);
     abandonAssetUpload(existing, 400, "solo se permite un archivo por request");
     return;
   }
@@ -293,6 +319,7 @@ static void beginAssetUpload(AsyncWebServerRequest* req, const String& filename)
   auto* state = new (memory) AssetUploadState();
   req->_tempObject = state;
   req->onDisconnect([req]() { disposeAssetUpload(req); });
+  webadminUploadBeginPart(state->gate);
 
   AssetNameResult validated = webadminAssetName(filename.c_str());
   if (!validated.ok()) {
@@ -311,15 +338,6 @@ static void beginAssetUpload(AsyncWebServerRequest* req, const String& filename)
     return;
   }
 
-  const size_t total = LittleFS.totalBytes();
-  const size_t used = LittleFS.usedBytes();
-  const size_t freeBytes = used <= total ? total - used : 0;
-  const size_t requestBytes = req->contentLength();
-  if (requestBytes > 0 && requestBytes > freeBytes) {
-    abandonAssetUpload(state, 507, "el asset no entra en LittleFS");
-    return;
-  }
-
   char temp[40];
   snprintf(temp, sizeof temp, "/.upload-%08lx.tmp",
            static_cast<unsigned long>(uploadSequence.fetch_add(1) + 1));
@@ -329,13 +347,21 @@ static void beginAssetUpload(AsyncWebServerRequest* req, const String& filename)
     abandonAssetUpload(state, 500, "no se pudo crear el archivo temporal");
 }
 
-static void finishAssetUpload(AssetUploadState* state) {
-  if (state == nullptr || state->failed || state->done) return;
-  if (state->received == 0) {
+static void finishAssetPart(AssetUploadState* state) {
+  if (state == nullptr || state->failed || state->published) return;
+  if (state->gate.received == 0) {
     abandonAssetUpload(state, 400, "el asset esta vacio");
     return;
   }
   if (state->file) state->file.close();
+}
+
+static void publishAssetUpload(AssetUploadState* state) {
+  if (state == nullptr || state->failed || state->published) return;
+  if (!webadminUploadPublishable(state->gate)) {
+    abandonAssetUpload(state, 400, "upload multipart incompleto");
+    return;
+  }
 
   if (!takeAssetMutex()) {
     abandonAssetUpload(state, 500, "no se pudo bloquear el almacenamiento");
@@ -351,14 +377,12 @@ static void finishAssetUpload(AssetUploadState* state) {
   giveAssetMutex();
 
   if (!renamed) {
-    LittleFS.remove(state->tempPath.c_str());
-    state->failed = true;
-    state->status = conflict ? 409 : 500;
-    state->message = conflict ? "ya existe un asset con ese nombre" :
-                                "no se pudo publicar el asset";
+    abandonAssetUpload(state, conflict ? 409 : 500,
+      conflict ? "ya existe un asset con ese nombre" :
+                 "no se pudo publicar el asset");
     return;
   }
-  state->done = true;
+  state->published = true;
   state->status = 201;
 }
 
@@ -367,8 +391,8 @@ static void collectAssetUpload(AsyncWebServerRequest* req, String filename,
                                bool final) {
   if (index == 0) beginAssetUpload(req, filename);
   auto* state = static_cast<AssetUploadState*>(req->_tempObject);
-  if (state == nullptr || state->failed || state->done) return;
-  if (index != state->received) {
+  if (state == nullptr || state->failed || state->published) return;
+  if (!webadminUploadAcceptChunk(state->gate, index, len, final)) {
     abandonAssetUpload(state, 400, "chunks de upload fuera de orden");
     return;
   }
@@ -376,7 +400,7 @@ static void collectAssetUpload(AsyncWebServerRequest* req, String filename,
   const size_t total = LittleFS.totalBytes();
   const size_t used = LittleFS.usedBytes();
   const size_t freeBytes = used <= total ? total - used : 0;
-  if (len > freeBytes) {
+  if (!webadminUploadChunkFits(freeBytes, len)) {
     abandonAssetUpload(state, 507, "el asset no entra en LittleFS");
     return;
   }
@@ -384,8 +408,7 @@ static void collectAssetUpload(AsyncWebServerRequest* req, String filename,
     abandonAssetUpload(state, 507, "escritura incompleta por falta de espacio");
     return;
   }
-  state->received += len;
-  if (final) finishAssetUpload(state);
+  if (final) finishAssetPart(state);
 }
 
 static void handleAssetUpload(AsyncWebServerRequest* req) {
@@ -395,12 +418,19 @@ static void handleAssetUpload(AsyncWebServerRequest* req) {
     return;
   }
 
+  if (!state->failed) {
+    if (!webadminUploadCompleteRequest(state->gate))
+      abandonAssetUpload(state, 400, "upload multipart incompleto");
+    else
+      publishAssetUpload(state);
+  }
+
   const int status = state->status;
   std::string body;
-  if (state->done) {
+  if (state->published) {
     body = "{\"ok\":true,\"name\":\"" + state->name +
       "\",\"path\":\"" + state->finalPath + "\",\"size\":" +
-      std::to_string(state->received) + "}";
+      std::to_string(state->gate.received) + "}";
   } else {
     body = "{\"ok\":false,\"error\":\"" + state->message + "\"}";
   }
@@ -489,7 +519,24 @@ static void handleAssetDelete(AsyncWebServerRequest* req) {
     sendJson(req, 422, "{\"ok\":false,\"error\":\"nombre de asset invalido\"}");
     return;
   }
-  if (!takeAssetMutex()) {
+  SemaphoreGuard configGuard(configMutex);
+  if (!configGuard.locked()) {
+    sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo bloquear config.json\"}");
+    return;
+  }
+  const WebAssetReference reference =
+    webadminAssetReference(readStoredConfig(), asset.path);
+  if (reference == WebAssetReference::InvalidConfig) {
+    sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo validar referencias de assets\"}");
+    return;
+  }
+  if (reference == WebAssetReference::Referenced) {
+    sendJson(req, 409, "{\"ok\":false,\"error\":\"asset referenciado por un widget\"}");
+    return;
+  }
+
+  SemaphoreGuard assetGuard(assetMutex);
+  if (!assetGuard.locked()) {
     sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo bloquear el almacenamiento\"}");
     return;
   }
@@ -505,7 +552,6 @@ static void handleAssetDelete(AsyncWebServerRequest* req) {
     status = 409;
     message = "asset en uso; reasignalo y guarda antes de borrarlo";
   }
-  giveAssetMutex();
   if (message != nullptr) {
     std::string body = "{\"ok\":false,\"error\":\"";
     body += message;
@@ -592,7 +638,7 @@ static void saveWifi(AsyncWebServerRequest* req) {
     sendAdminError(req, result);
     return;
   }
-  if (!storeWrite("/config.json", result.json)) {
+  if (!storeWriteAtomic("/config.json", result.json)) {
     sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo guardar config.json\"}");
     return;
   }
@@ -616,7 +662,7 @@ static void deleteWifi(AsyncWebServerRequest* req) {
     sendAdminError(req, result);
     return;
   }
-  if (!storeWrite("/config.json", result.json)) {
+  if (!storeWriteAtomic("/config.json", result.json)) {
     sendJson(req, 500, "{\"ok\":false,\"error\":\"no se pudo guardar config.json\"}");
     return;
   }
@@ -627,6 +673,7 @@ static void deleteWifi(AsyncWebServerRequest* req) {
 void webuiBegin() {
   if (assetMutex == nullptr) assetMutex = xSemaphoreCreateMutex();
   if (configMutex == nullptr) configMutex = xSemaphoreCreateMutex();
+  cleanupStaleAssetUploads();
   server.on("/api/status", HTTP_GET, handleStatus);
 
   server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {

@@ -27,6 +27,43 @@ struct AssetNameResult {
   bool ok() const { return error == AssetNameError::None; }
 };
 
+enum class WebAssetUploadPhase {
+  Empty,
+  Receiving,
+  PartComplete,
+  RequestComplete,
+  Invalid,
+};
+
+struct WebAssetUploadGate {
+  WebAssetUploadPhase phase = WebAssetUploadPhase::Empty;
+  std::size_t received = 0;
+  unsigned int parts = 0;
+};
+
+// Estado portable del multipart: terminar una parte no autoriza publicar;
+// únicamente el handler de request completa avanza a RequestComplete.
+bool webadminUploadBeginPart(WebAssetUploadGate& gate);
+bool webadminUploadAcceptChunk(WebAssetUploadGate& gate, std::size_t index,
+                               std::size_t len, bool final);
+bool webadminUploadCompleteRequest(WebAssetUploadGate& gate);
+bool webadminUploadPublishable(const WebAssetUploadGate& gate);
+bool webadminUploadChunkFits(std::size_t freeBytes, std::size_t chunkBytes);
+
+enum class WebAssetReference {
+  NotReferenced,
+  Referenced,
+  InvalidConfig,
+};
+
+// Consulta únicamente widgets imagen/gif. Un config que no se puede interpretar
+// se distingue de "sin referencia" para que DELETE falle de forma segura.
+WebAssetReference webadminAssetReference(const std::string& configJson,
+                                         const std::string& assetPath);
+
+// Patrón estricto de los temporales creados por collectAssetUpload().
+bool webadminIsUploadTempPath(const std::string& path);
+
 enum class WebAdminError {
   None,
   InvalidJson,

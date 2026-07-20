@@ -23,6 +23,68 @@ static void checkBadWifi(const std::string& body) {
 }
 
 int main() {
+  // El overhead multipart no consume LittleFS: decide únicamente cada chunk real.
+  const std::size_t freeBytes = 1000;
+  const std::size_t fileBytes = 900;
+  const std::size_t multipartContentLength = 1150;
+  CHECK(fileBytes <= freeBytes);
+  CHECK(multipartContentLength > freeBytes);
+  CHECK(webadminUploadChunkFits(freeBytes, fileBytes));
+  CHECK(!webadminUploadChunkFits(freeBytes, freeBytes + 1));
+
+  WebAssetUploadGate normalUpload;
+  CHECK(webadminUploadBeginPart(normalUpload));
+  CHECK(webadminUploadAcceptChunk(normalUpload, 0, 400, true));
+  CHECK(!webadminUploadPublishable(normalUpload));
+  CHECK(webadminUploadCompleteRequest(normalUpload));
+  CHECK(webadminUploadPublishable(normalUpload));
+
+  WebAssetUploadGate truncatedUpload;
+  CHECK(webadminUploadBeginPart(truncatedUpload));
+  CHECK(webadminUploadAcceptChunk(truncatedUpload, 0, 400, true));
+  CHECK(!webadminUploadPublishable(truncatedUpload));
+
+  WebAssetUploadGate doubleUpload;
+  CHECK(webadminUploadBeginPart(doubleUpload));
+  CHECK(webadminUploadAcceptChunk(doubleUpload, 0, 200, true));
+  CHECK(!webadminUploadBeginPart(doubleUpload));
+  CHECK(!webadminUploadCompleteRequest(doubleUpload));
+  CHECK(!webadminUploadPublishable(doubleUpload));
+
+  const std::string referencedAssets = R"({
+    "widgets":[
+      {"type":"imagen","options":{"path":"/foto.jpg"}},
+      {"type":"gif","options":{"path":"anim.gif"}},
+      {"type":"desconocido","options":{"path":"/ignorado.gif"}},
+      {"type":"imagen","options":{"otro":"/sin-path.jpg"}}
+    ]
+  })";
+  CHECK(webadminAssetReference(referencedAssets, "/foto.jpg") ==
+        WebAssetReference::Referenced);
+  CHECK(webadminAssetReference(referencedAssets, "/anim.gif") ==
+        WebAssetReference::Referenced);
+  CHECK(webadminAssetReference(referencedAssets, "/ignorado.gif") ==
+        WebAssetReference::NotReferenced);
+  CHECK(webadminAssetReference(referencedAssets, "/sin-path.jpg") ==
+        WebAssetReference::NotReferenced);
+  CHECK(webadminAssetReference(R"({"widgets":[]})", "/foto.jpg") ==
+        WebAssetReference::NotReferenced);
+  CHECK(webadminAssetReference("{", "/foto.jpg") ==
+        WebAssetReference::InvalidConfig);
+  CHECK(webadminAssetReference(R"({"widgets":"mal"})", "/foto.jpg") ==
+        WebAssetReference::InvalidConfig);
+  CHECK(webadminAssetReference(
+          R"({"widgets":[{"type":"gif","options":{"path":7}}]})",
+          "/anim.gif") == WebAssetReference::InvalidConfig);
+
+  CHECK(webadminIsUploadTempPath("/.upload-00000001.tmp"));
+  CHECK(webadminIsUploadTempPath("/.upload-deadBEEF.tmp"));
+  CHECK(!webadminIsUploadTempPath("/.upload-1.tmp"));
+  CHECK(!webadminIsUploadTempPath("/.upload-gggggggg.tmp"));
+  CHECK(!webadminIsUploadTempPath("/.upload-00000001.tmp.bak"));
+  CHECK(!webadminIsUploadTempPath("/config.json.tmp"));
+  CHECK(!webadminIsUploadTempPath("/dir/.upload-00000001.tmp"));
+
   AssetNameResult gif = webadminAssetName("estado-01.gif");
   CHECK(gif.ok());
   CHECK(gif.name == "estado-01.gif");
