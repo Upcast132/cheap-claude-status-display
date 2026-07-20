@@ -5,3 +5,4 @@ struct Widget { std::string id, type; int x=0,y=0,w=0,h=0; std::string opt; };
 const int SCREEN_W=320, SCREEN_H=240;
 bool parseLayout(const std::string& configJson, std::vector<Widget>& out);
 bool inBounds(const Widget& w);
+std::string optStr(const Widget& w, const char* key);  // string de options; "" si no está

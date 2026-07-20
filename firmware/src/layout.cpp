@@ -3,6 +3,12 @@
 bool inBounds(const Widget& w){
   return w.x>=0 && w.y>=0 && w.w>0 && w.h>0 && w.x+w.w<=SCREEN_W && w.y+w.h<=SCREEN_H;
 }
+std::string optStr(const Widget& w, const char* key){
+  if (w.opt.empty()) return "";
+  JsonDocument doc;
+  if (deserializeJson(doc, w.opt)) return "";
+  return std::string(doc[key] | "");
+}
 bool parseLayout(const std::string& json, std::vector<Widget>& out){
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
