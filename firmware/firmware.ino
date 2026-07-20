@@ -1,25 +1,25 @@
+#include <vector>
 #include "src/display.h"
+#include "src/widgets.h"
+#include "src/model.h"
+#include "src/layout.h"
 
-// F6 — patrón de prueba para validar display + touch en la placa.
+// F7 — renderer de widgets con datos de muestra para verificar en la placa.
 void setup() {
   Serial.begin(115200);
-  delay(200);
   displayBegin();
-
-  gfx.fillScreen(gfx.color888(13, 17, 23));         // fondo oscuro
-  gfx.setTextColor(gfx.color888(88, 166, 255));     // azul
-  gfx.setCursor(8, 8);
-  gfx.setTextSize(2);
-  gfx.print("CLAUDE");
-  gfx.fillRect(8, 40, 200, 16, gfx.color888(126, 231, 135));   // barra verde
-  gfx.drawRect(260, 180, 52, 52, gfx.color888(110, 118, 129)); // recuadro (placeholder gif/img)
-  Serial.println("display test pattern drawn");
+  const char* data = R"({"generated_at":"2026-06-14T13:00:00Z","daily":{"tokens":1200000,"input":0,"output":0,"cost_usd":5.2},"weekly":{"tokens":1920000,"cost_usd":9.3},"top_model":{"id":"claude-opus-4-8","display":"Opus 4.8","share":0.87},"sessions_today":2,"reset":{"block5h":{"ends_at":"2026-06-14T15:00:00Z","available":true},"weekly":{"available":false}},"limit":{"weekly_pct":63,"available":true}})";
+  const char* cfg = R"({"widgets":[
+    {"id":"a","type":"modelo_top","x":8,"y":8,"w":200,"h":16},
+    {"id":"b","type":"uso_semanal","x":8,"y":56,"w":220,"h":18},
+    {"id":"c","type":"uso_diario","x":8,"y":90,"w":200,"h":16},
+    {"id":"d","type":"reset_countdown","x":8,"y":120,"w":260,"h":16},
+    {"id":"e","type":"ultima_actualizacion","x":8,"y":220,"w":200,"h":12}]})";
+  ClaudeData d; parseData(data, d);
+  std::vector<Widget> ws; parseLayout(cfg, ws);
+  long now = 1781490000, last = now - 120;
+  renderWidgets(ws, d, now, last);
+  Serial.println("widgets de muestra dibujados");
 }
 
-void loop() {
-  int32_t x, y;
-  if (gfx.getTouch(&x, &y)) {
-    Serial.printf("touch %d,%d\n", x, y);
-  }
-  delay(50);
-}
+void loop() { delay(1000); }
