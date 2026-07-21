@@ -6,7 +6,7 @@
     { "id": "a", "type": "modelo_top", "x": 8, "y": 8, "w": 200, "h": 16 },
     { "id": "b", "type": "uso_semanal", "x": 8, "y": 56, "w": 220, "h": 18, "options": { "max_tokens": 100000000 } },
     { "id": "c", "type": "uso_diario", "x": 8, "y": 90, "w": 200, "h": 16 },
-    { "id": "d", "type": "reset_countdown", "x": 8, "y": 120, "w": 260, "h": 16 },
+    { "id": "d", "type": "reset_countdown", "x": 8, "y": 120, "w": 260, "h": 20 },
     { "id": "e", "type": "ultima_actualizacion", "x": 8, "y": 220, "w": 200, "h": 12 },
     { "id": "f", "type": "imagen", "x": 240, "y": 8, "w": 64, "h": 64, "options": { "path": "/gato.jpg" } },
     { "id": "g", "type": "gif", "x": 248, "y": 160, "w": 48, "h": 48, "options": { "path": "/pelota.gif" } }

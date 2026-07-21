@@ -30,8 +30,18 @@ std::string fmtCountdown(long s){
   snprintf(b,sizeof b,"%lds",s); return b;
 }
 std::string fmtResetLabel(ResetPeriod period, bool hasEndsAt, long secondsRemaining){
-  const char* periodLabel = period==ResetPeriod::Weekly? "semana" : "bloque";
+  const char* periodLabel = period==ResetPeriod::Weekly? "semana" :
+    (period==ResetPeriod::Daily? "diario" : "bloque");
   return std::string("Reset ")+periodLabel+" "+(hasEndsAt? fmtCountdown(secondsRemaining) : "—");
+}
+ResetCountdownLabels fmtResetCountdownLabels(bool dailyAvailable,
+                                              long dailySecondsRemaining,
+                                              bool weeklyAvailable,
+                                              long weeklySecondsRemaining){
+  return {
+    fmtResetLabel(ResetPeriod::Daily, dailyAvailable, dailySecondsRemaining),
+    fmtResetLabel(ResetPeriod::Weekly, weeklyAvailable, weeklySecondsRemaining)
+  };
 }
 long parseIsoUtc(const std::string& iso){
   int Y,M,D,h,m,s;

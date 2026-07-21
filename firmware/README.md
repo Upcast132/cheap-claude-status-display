@@ -93,6 +93,11 @@ porcentaje oficial. Si ese dato no está disponible, la barra avanza con
 tokens y puede ajustarse desde el editor web. Es una escala visual, no una
 cuota oficial del plan.
 
+El widget `reset_countdown` muestra a la vez dos líneas: `Reset diario`, tomado
+de `reset.block5h`, y `Reset semana`, tomado de `reset.weekly`. Si una fuente no
+está disponible mantiene su línea con `—`, sin ocultar la otra ni inventar una
+fecha.
+
 Para apuntar a otra máquina, usa el formulario de bridge o un `POST /api/config`
 con `host` mDNS o `ip` literal. El token es opcional y solo debe usarse en una
 LAN confiable (el transporte actual es HTTP local, no HTTPS).

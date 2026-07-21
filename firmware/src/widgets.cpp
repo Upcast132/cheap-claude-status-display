@@ -120,10 +120,15 @@ void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now,
     else if(t=="sesiones")     drawText(w, "Sesiones "+std::to_string(d.sessionsToday), C(201,209,217));
     else if(t=="costo")        { char b[24]; snprintf(b,sizeof b,"$%.2f", d.dailyCost); drawText(w, std::string(b)+" eq", C(139,148,158)); }
     else if(t=="reset_countdown"){
-      bool useW = d.weeklyAvailable && !d.weeklyEndsAt.empty();
-      long ends = parseIsoUtc(useW? d.weeklyEndsAt : d.block5hEndsAt);
-      ResetPeriod period = useW? ResetPeriod::Weekly : ResetPeriod::Block5h;
-      drawText(w, fmtResetLabel(period, ends!=0, ends-now), C(240,136,62));
+      long dailyEnds = parseIsoUtc(d.block5hEndsAt);
+      long weeklyEnds = parseIsoUtc(d.weeklyEndsAt);
+      ResetCountdownLabels labels = fmtResetCountdownLabels(
+        d.block5hAvailable && dailyEnds!=0, dailyEnds-now,
+        d.weeklyAvailable && weeklyEnds!=0, weeklyEnds-now);
+      drawText(w, labels.daily, C(240,136,62), 1);
+      Widget second = w;
+      second.y += 10;
+      drawText(second, labels.weekly, C(240,136,62), 1);
     }
     else if(t=="reloj"){ time_t tt=now; struct tm* lt=localtime(&tt); char b[8]; strftime(b,sizeof b,"%H:%M",lt); drawText(w,b,C(139,148,158)); }
     else if(t=="ultima_actualizacion") drawText(w, last? fmtAgo(now-last):"sin datos", C(139,148,158),1);

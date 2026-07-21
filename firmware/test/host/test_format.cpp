@@ -23,6 +23,16 @@ int main(){
   CHECK(fmtResetLabel(ResetPeriod::Weekly, true, (3*24+4)*3600) == "Reset semana 3d 4h");
   CHECK(fmtResetLabel(ResetPeriod::Block5h, false, 0) == "Reset bloque —");
   CHECK(fmtResetLabel(ResetPeriod::Block5h, true, -10) == "Reset bloque ahora");
+  ResetCountdownLabels resets = fmtResetCountdownLabels(
+    true, 12*60, true, (3*24+4)*3600);
+  CHECK_EQ(resets.daily, "Reset diario 12m");
+  CHECK_EQ(resets.weekly, "Reset semana 3d 4h");
+  resets = fmtResetCountdownLabels(false, 0, true, 45*60);
+  CHECK_EQ(resets.daily, "Reset diario —");
+  CHECK_EQ(resets.weekly, "Reset semana 45m");
+  resets = fmtResetCountdownLabels(true, -1, false, 0);
+  CHECK_EQ(resets.daily, "Reset diario ahora");
+  CHECK_EQ(resets.weekly, "Reset semana —");
   CHECK(fmtAgo(30) == "hace 30 s");
   CHECK(fmtAgo(125) == "hace 2 min");
   CHECK(fmtAgo(7200) == "hace 2 h");
