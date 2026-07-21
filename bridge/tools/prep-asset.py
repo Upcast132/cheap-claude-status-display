@@ -78,8 +78,13 @@ def main(argv):
     max_side = DEFAULT_MAX
     i = 1
     while i < len(argv):
+        if argv[i] in ("-o", "--max") and i + 1 >= len(argv):
+            print(f"falta el valor para {argv[i]} (ej: --max 64)"); return 1
         if argv[i] == "-o": out = argv[i + 1]; i += 2
-        elif argv[i] == "--max": max_side = int(argv[i + 1]); i += 2
+        elif argv[i] == "--max":
+            try: max_side = int(argv[i + 1])
+            except ValueError: print("--max debe ser un número (ej: --max 64)"); return 1
+            i += 2
         else: i += 1
     out, size, animated = prep(inp, out, max_side)
     kind = "GIF animado" if animated else "JPEG baseline"
