@@ -1,0 +1,20 @@
+{
+  "_comment": "Mergea este bloque 'hooks' en ~/.claude/settings.json para el LED de actividad. Ajustá la ruta absoluta al led-hook.mjs de tu clon del repo.",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node /home/upcast/cyd-claude-monitor/bridge/hooks/led-hook.mjs" }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node /home/upcast/cyd-claude-monitor/bridge/hooks/led-hook.mjs" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node /home/upcast/cyd-claude-monitor/bridge/hooks/led-hook.mjs" }] }
+    ],
+    "Notification": [
+      { "hooks": [{ "type": "command", "command": "node /home/upcast/cyd-claude-monitor/bridge/hooks/led-hook.mjs" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node /home/upcast/cyd-claude-monitor/bridge/hooks/led-hook.mjs" }] }
+    ]
+  }
+}

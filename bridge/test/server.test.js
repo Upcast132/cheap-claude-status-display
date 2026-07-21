@@ -51,3 +51,41 @@ test('método no-GET → 405', async () => {
   assert.equal(r.status, 405);
   srv.close();
 });
+
+test('POST /hook (loopback) → 204 e invoca onHook', async () => {
+  let got = null;
+  const srv = createServer({ getData: () => ({ ok: 1 }), onHook: (sid, state) => { got = { sid, state }; } });
+  const port = await listen(srv);
+  const r = await fetch(`http://127.0.0.1:${port}/hook`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ session_id: 's1', state: 'thinking' }),
+  });
+  assert.equal(r.status, 204);
+  assert.deepEqual(got, { sid: 's1', state: 'thinking' });
+  srv.close();
+});
+
+test('POST /hook con JSON inválido → 400', async () => {
+  const srv = createServer({ getData: () => ({ ok: 1 }) });
+  const port = await listen(srv);
+  const r = await fetch(`http://127.0.0.1:${port}/hook`, { method: 'POST', body: 'no-json' });
+  assert.equal(r.status, 400);
+  srv.close();
+});
+
+test('GET /hook (no-POST) → 405', async () => {
+  const srv = createServer({ getData: () => ({ ok: 1 }) });
+  const port = await listen(srv);
+  const r = await fetch(`http://127.0.0.1:${port}/hook`);
+  assert.equal(r.status, 405);
+  srv.close();
+});
+
+test('GET /data.json invoca onClient con la IP', async () => {
+  let seen = null;
+  const srv = createServer({ getData: () => ({ ok: 1 }), onClient: (addr) => { seen = addr; } });
+  const port = await listen(srv);
+  await fetch(`http://127.0.0.1:${port}/data.json`);
+  assert.ok(seen === '127.0.0.1' || seen === '::ffff:127.0.0.1' || seen === '::1');
+  srv.close();
+});
