@@ -1,1 +1,5 @@
 firmware/data/config.json
+
+# Fotos/artefactos sueltos de trabajo (no forman parte del proyecto)
+/p.jpg
+/svg.breadboard.*.svg

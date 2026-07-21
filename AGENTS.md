@@ -1,46 +1,36 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+## Estructura del proyecto
 
-This repository contains two cooperating components:
+- `bridge/` contiene el servicio Node.js ESM que ejecuta `ccusage`, agrega métricas y sirve `GET /data.json`. El código está en `bridge/src/`, las pruebas en `bridge/test/` y los JSON reales de referencia en `bridge/test/fixtures/`.
+- `firmware/firmware.ino` coordina WiFi, NTP, consulta al bridge, caché en LittleFS y render. En `firmware/src/`, `model`, `format`, `layout`, `netpick` y `snapshot` mantienen lógica portable; `display`, `widgets`, `wifimgr`, `bridge`, `timekeeper` y `store` integran hardware y servicios ESP32.
+- `firmware/data/` forma el contenido de LittleFS: `config.example.json` define bridge, redes y widgets; JPG/GIF son assets de pantalla. Compilar el sketch no implica subir esta imagen de datos.
+- `firmware/test/host/` contiene pruebas C++ sin placa. Las decisiones y planes viven en `docs/superpowers/`.
 
-- `bridge/`: Node.js 18+ ESM service that runs `ccusage`, aggregates results, and serves `GET /data.json` over the LAN. Source lives in `bridge/src/`; tests and realistic `ccusage` fixtures are in `bridge/test/`.
-- `firmware/`: Arduino ESP32 sketch for the CYD display. Portable business logic is in `firmware/src/` and host tests are in `firmware/test/host/`; hardware-specific code remains in `firmware/firmware.ino` and `display.*`.
-- `docs/superpowers/`: design specifications and implementation plans. Keep behavior aligned with these documents.
-
-The central design constraint is local-only operation: Claude credentials and raw logs stay on the computer; the device receives derived values only.
-
-## Build, Test, and Development Commands
-
-From `bridge/`:
+## Comandos de desarrollo
 
 ```bash
-npm install                    # Install dependencies
-npm test                       # Run all Node tests
-node --test test/aggregate.test.js  # Run one test file
-npm start                      # Start the bridge on port 8787
+cd bridge && npm install             # instala dependencias
+cd bridge && npm test                # ejecuta node --test
+cd bridge && npm start               # inicia el bridge en :8787
+firmware/test/host/run.sh             # compila y ejecuta test_*.cpp
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware
+arduino-cli upload -p /dev/ttyUSB0 --fqbn esp32:esp32:esp32 firmware
+arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
 ```
 
-For firmware logic without hardware:
+## Estilo y nombres
 
-```bash
-firmware/test/host/run.sh     # Compile and run every host test
-```
+Usa dos espacios en JavaScript, módulos ESM y APIs nativas cuando alcancen. El C++ portable debe compilar con C++17 y evitar dependencias Arduino. Mantén identificadores en inglés y documentación, comentarios, logs y mensajes de prueba en español. Nombra módulos en minúsculas y empareja `src/foo.cpp` con `test/host/test_foo.cpp`. No hay formatter o linter obligatorio: conserva el estilo circundante.
 
-For a physical board, use `arduino-cli compile` and `arduino-cli upload` with the ESP32 board FQBN and the appropriate serial port.
+## Pruebas
 
-## Coding Style & Naming Conventions
+El bridge usa `node:test`; el firmware usa el framework mínimo (`CHECK`, `CHECK_EQ`, `RUN_DONE`) de `framework.h`. No existe un porcentaje de cobertura exigido, pero cada cambio portable requiere casos de éxito, error y defaults. Para display, WiFi, GIF/JPG, NTP o LittleFS, además compila y verifica en la placa.
 
-Use two-space indentation in JavaScript and conventional modern ESM syntax. Use C++17-compatible, portable logic in `firmware/src/`; avoid Arduino or hardware dependencies there. Identifiers and code strings are English, while documentation, comments, logs, and test messages are Spanish. Use descriptive lowercase module filenames and `test_<module>.cpp` for firmware host tests.
+## Commits y pull requests
 
-## Testing Guidelines
+Sigue Conventional Commits con scope: `feat(fw):`, `fix(bridge):`, `docs:`. Añade `(host-tested)` o `(verified on device)` cuando corresponda. Cada PR debe resumir el cambio, enlazar el issue, indicar pruebas ejecutadas y destacar cambios de esquema/configuración. Adjunta foto, video corto o salida serial para comportamiento visible o dependiente del hardware.
 
-Bridge tests use Node’s built-in `node:test` runner and live beside the code in `bridge/test/`. Update fixtures only when `ccusage` output changes, then adjust `src/ccusage.js` and rerun the full suite. Every new portable firmware behavior should include a matching host test; preserve the existing `CHECK`, `CHECK_EQ`, and `RUN_DONE` style.
+## Seguridad y configuración
 
-## Commit & Pull Request Guidelines
-
-Use Conventional Commits with a component scope, for example `feat(fw): ...` or `fix(bridge): ...`. Add `(host-tested)` to firmware logic commits when applicable. Pull requests should explain the behavior change, identify bridge versus firmware impact, report the commands/tests run, and include hardware photos or serial output when display behavior changes. Keep unrelated work out of the PR.
-
-## Security & Configuration Tips
-
-Keep `TOKEN` and local Claude data out of commits. The bridge is intended for a trusted LAN; if `TOKEN` is configured, test authenticated and unauthenticated requests. Do not add cloud uploads, public endpoints, or code that exposes raw Claude logs.
+No confirmes tokens, credenciales WiFi, logs crudos ni `config.json` personal. Mantén valores ficticios en `config.example.json`; el token del bridge es opcional y debe probarse tanto autorizado como rechazado. No expongas el servicio fuera de una LAN confiable.
