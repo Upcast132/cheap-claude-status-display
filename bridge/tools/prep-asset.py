@@ -30,15 +30,23 @@ def prep_jpeg(im, out, max_side):
     return im.size
 
 
-def prep_gif(im, out, max_side):
+SCREEN_BG = (13, 17, 23)  # fondo de la pantalla del CYD (renderWidgets fillScreen)
+
+
+def prep_gif(im, out, max_side, bg=SCREEN_BG):
+    # El renderer del CYD maneja mal transparencia + disposal (pinta el color de fondo
+    # del propio GIF). Como la pantalla es siempre oscura, aplanamos el gif sobre ese
+    # color: queda opaco y en la pantalla se funde como si fuera transparente.
     frames, durations = [], []
     for frame in ImageSequence.Iterator(im):
-        f = frame.convert("RGB")
-        f.thumbnail((max_side, max_side))
-        frames.append(f.convert("P", palette=Image.ADAPTIVE))
+        rgba = frame.convert("RGBA")           # compone el frame y conserva el alpha
+        rgba.thumbnail((max_side, max_side))
         durations.append(frame.info.get("duration", 100))
+        flat = Image.new("RGB", rgba.size, bg)
+        flat.paste(rgba, (0, 0), rgba)          # aplana sobre el fondo de pantalla
+        frames.append(flat.convert("P", palette=Image.ADAPTIVE))
     frames[0].save(out, format="GIF", save_all=True, append_images=frames[1:],
-                   loop=im.info.get("loop", 0), duration=durations, disposal=2,
+                   loop=im.info.get("loop", 0), duration=durations, disposal=1,
                    interlace=False)
     return frames[0].size
 
