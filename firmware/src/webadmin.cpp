@@ -143,6 +143,13 @@ AssetNameResult webadminAssetName(const std::string& name) {
   return {AssetNameError::None, name, "/" + name, ""};
 }
 
+AssetNameResult webadminAssetUrlPath(const std::string& urlPath) {
+  if (urlPath.size() < 2 || urlPath[0] != '/' ||
+      urlPath.find('/', 1) != std::string::npos)
+    return {AssetNameError::Unsafe, "", "", "ruta de asset insegura"};
+  return webadminAssetName(urlPath.substr(1));
+}
+
 static WebAdminResult parseObject(const std::string& json, JsonDocument& doc,
                                   const char* what) {
   DeserializationError error = deserializeJson(doc, json);

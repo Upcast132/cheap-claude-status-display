@@ -87,6 +87,16 @@ v1 es un editor por formulario: permite agregar, ocultar, borrar y cambiar
 `x/y/w/h` de widgets, asignar JPG/GIF y guardar; no implementa drag-and-drop
 sobre el lienzo.
 
+Los JPEG subidos deben usar codificación baseline y medir como máximo 320×240;
+el servidor inspecciona su cabecera en streaming y rechaza con HTTP 422 los
+progresivos, inválidos, sobredimensionados u otras codificaciones, antes de
+publicarlos. Los assets válidos se sirven tanto por `/api/asset?name=...` como
+por su ruta directa (`/foto.jpg` o `/animacion.gif`) para la previsualización.
+Los GIF se reproducen sin bloquear el loop y respetan el delay propio de cada
+frame; si el archivo no declara uno, se usa un fallback de 100 ms. La paleta se
+entrega a LovyanGFX como RGB565 nativo y `disposal=2` restaura el fondo real de
+la pantalla, evitando recuadros de color por byte-order o transparencia.
+
 El widget `uso_semanal` usa `limit.weekly_pct` cuando el bridge dispone del
 porcentaje oficial. Si ese dato no está disponible, la barra avanza con
 `weekly.tokens / options.max_tokens`; la escala por defecto es 100.000.000 de
@@ -110,7 +120,8 @@ Rutas de F12: `GET /`, `GET /api/status`, `GET /api/config`, `POST /api/config`
 y `GET /api/data`. El LED de actividad recibe `POST /api/led` con
 `{"state":"thinking|waiting|error|idle"}`; un estado desconocido responde 400
 sin modificar el LED. Rutas de F14: `GET /api/assets`, `GET/POST/DELETE
-/api/asset`, `GET /api/wifi/scan`, `POST /api/wifi` y `DELETE /api/wifi`.
+/api/asset`, `GET /<asset.jpg|gif>`, `GET /api/wifi/scan`, `POST /api/wifi` y
+`DELETE /api/wifi`.
 Las respuestas de configuración son redactadas: token del bridge y claves WiFi
 no se devuelven.
 

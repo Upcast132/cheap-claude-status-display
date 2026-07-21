@@ -2,6 +2,7 @@
 #include "store.h"
 #include "webadmin.h"
 #include "webconfig.h"
+#include "jpegcheck.h"
 #include "led.h"
 #include <WiFi.h>
 #include <LittleFS.h>
@@ -12,6 +13,7 @@
 #include <freertos/semphr.h>
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -323,6 +325,20 @@ struct AssetUploadState {
   bool failed = false;
 };
 
+static bool isJpegAssetName(const std::string& name) {
+  std::string lower = name;
+  std::transform(lower.begin(), lower.end(), lower.begin(),
+    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return (lower.size() >= 4 && lower.substr(lower.size() - 4) == ".jpg") ||
+         (lower.size() >= 5 && lower.substr(lower.size() - 5) == ".jpeg");
+}
+
+static int readJpegFileByte(void* context) {
+  auto* file = static_cast<File*>(context);
+  if (file == nullptr || !*file || !file->available()) return -1;
+  return file->read();
+}
+
 static void abandonAssetUpload(AssetUploadState* state, int status,
                                const char* message) {
   if (state == nullptr || state->failed || state->published) return;
@@ -407,6 +423,28 @@ static void finishAssetPart(AssetUploadState* state) {
     return;
   }
   if (state->file) state->file.close();
+  if (!isJpegAssetName(state->name)) return;
+
+  File source = LittleFS.open(state->tempPath.c_str(), "r");
+  if (!source) {
+    abandonAssetUpload(state, 500, "no se pudo validar el JPEG");
+    return;
+  }
+  const JpegInfo info = jpegInspect(readJpegFileByte, &source);
+  source.close();
+  if (info.encoding == JpegEncoding::Progressive) {
+    abandonAssetUpload(state, 422,
+      "JPEG progresivo no compatible; converti a JPEG baseline");
+  } else if (info.encoding == JpegEncoding::Unsupported) {
+    abandonAssetUpload(state, 422,
+      "codificacion JPEG no compatible; usa JPEG baseline");
+  } else if (info.encoding == JpegEncoding::Invalid) {
+    abandonAssetUpload(state, 422, "el archivo no es un JPEG valido");
+  } else if (!jpegFitsDisplay(info, WEB_CONFIG_SCREEN_WIDTH,
+                              WEB_CONFIG_SCREEN_HEIGHT)) {
+    abandonAssetUpload(state, 422,
+      "JPEG excede 320x240; reduci sus dimensiones");
+  }
 }
 
 static void publishAssetUpload(AssetUploadState* state) {
@@ -545,12 +583,8 @@ static const char* assetMime(const std::string& name) {
     ? "image/gif" : "image/jpeg";
 }
 
-static void handleAssetDownload(AsyncWebServerRequest* req) {
-  AssetNameResult asset;
-  if (!requestedAsset(req, asset)) {
-    sendJson(req, 422, "{\"ok\":false,\"error\":\"nombre de asset invalido\"}");
-    return;
-  }
+static void sendAssetFile(AsyncWebServerRequest* req,
+                          const AssetNameResult& asset) {
   if (!LittleFS.exists(asset.path.c_str())) {
     sendJson(req, 404, "{\"ok\":false,\"error\":\"asset no encontrado\"}");
     return;
@@ -564,6 +598,15 @@ static void handleAssetDownload(AsyncWebServerRequest* req) {
   response->addHeader("Cache-Control", "no-store");
   response->addHeader("X-Content-Type-Options", "nosniff");
   req->send(response);
+}
+
+static void handleAssetDownload(AsyncWebServerRequest* req) {
+  AssetNameResult asset;
+  if (!requestedAsset(req, asset)) {
+    sendJson(req, 422, "{\"ok\":false,\"error\":\"nombre de asset invalido\"}");
+    return;
+  }
+  sendAssetFile(req, asset);
 }
 
 static void handleAssetDelete(AsyncWebServerRequest* req) {
@@ -775,6 +818,13 @@ void webuiBegin() {
     if (path == "/api" || path.startsWith("/api/")) {
       sendJson(req, 404, "{\"ok\":false,\"error\":\"ruta API no encontrada\"}");
       return;
+    }
+    if (req->method() == HTTP_GET) {
+      AssetNameResult asset = webadminAssetUrlPath(path.c_str());
+      if (asset.ok()) {
+        sendAssetFile(req, asset);
+        return;
+      }
     }
     // Portal cautivo: las rutas no API desconocidas caen al único HTML público.
     sendIndex(req);

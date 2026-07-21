@@ -86,6 +86,9 @@ struct WebAdminResult {
 // Acepta únicamente un basename JPG/JPEG/GIF seguro y devuelve su path LittleFS.
 AssetNameResult webadminAssetName(const std::string& submittedName);
 
+// Convierte una URL pública de primer nivel (/foto.jpg) al mismo nombre seguro.
+AssetNameResult webadminAssetUrlPath(const std::string& urlPath);
+
 // Mutaciones puras de config.json. Conservan campos desconocidos y no redactan
 // el resultado: el llamador lo persiste, pero nunca debe enviarlo al cliente.
 WebAdminResult webadminWifiUpsert(const std::string& storedJson,

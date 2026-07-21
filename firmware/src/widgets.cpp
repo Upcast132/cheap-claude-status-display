@@ -1,6 +1,8 @@
 #include "widgets.h"
 #include "display.h"
 #include "format.h"
+#include "gifcolor.h"
+#include "gifschedule.h"
 #include <ctime>
 #include <cstdio>
 #include <LittleFS.h>
@@ -28,6 +30,7 @@ static AnimatedGIF gif;
 static File gifFile;
 static int gifX0 = 0, gifY0 = 0;
 static bool gifActive = false;
+static GifFrameSchedule gifSchedule;
 
 static void* gifOpen(const char* fname, int32_t* pSize){
   gifFile = LittleFS.open(fname, "r");
@@ -48,6 +51,12 @@ static int32_t gifSeek(GIFFILE* pF, int32_t pos){
   pF->iPos = pos;
   return pos;
 }
+static void pushGifSpan(int x, int y, int width, const uint16_t* pixels){
+  // La paleta de AnimatedGIF es RGB565 nativo. El tipo explícito evita que
+  // LovyanGFX dependa del estado global de setSwapBytes().
+  gfx.pushImage(x, y, width, 1,
+                reinterpret_cast<const lgfx::rgb565_t*>(pixels));
+}
 static void gifDraw(GIFDRAW* pDraw){
   static uint16_t line[SCREEN_W];
   int iWidth = pDraw->iWidth;
@@ -57,31 +66,35 @@ static void gifDraw(GIFDRAW* pDraw){
   if (y >= SCREEN_H) return;
   uint8_t* s = pDraw->pPixels;
   uint16_t* pal = pDraw->pPalette;
-  if (pDraw->ucDisposalMethod == 2){   // restaurar a color de fondo
-    for (int x = 0; x < iWidth; x++)
-      if (s[x] == pDraw->ucTransparent) s[x] = pDraw->ucBackground;
-    pDraw->ucHasTransparency = 0;
-  }
-  if (pDraw->ucHasTransparency){
-    uint8_t ucT = pDraw->ucTransparent;
-    int i = 0;
-    while (i < iWidth){                // dibujar solo los tramos opacos
-      while (i < iWidth && s[i] == ucT) i++;
-      int start = i;
-      while (i < iWidth && s[i] != ucT){ line[i - start] = pal[s[i]]; i++; }
-      if (i > start) gfx.pushImage(gifX0 + pDraw->iX + start, y, i - start, 1, line);
+  const uint16_t screenBackground = gifRgb565(13, 17, 23);
+  int spanStart = 0;
+  int spanLength = 0;
+  for (int x = 0; x < iWidth; x++) {
+    const GifResolvedPixel pixel = gifResolvePixel(
+      s[x], pal, pDraw->ucHasTransparency != 0, pDraw->ucTransparent,
+      pDraw->ucDisposalMethod, screenBackground);
+    if (!pixel.draw) {
+      if (spanLength > 0) {
+        pushGifSpan(gifX0 + pDraw->iX + spanStart, y, spanLength, line);
+        spanLength = 0;
+      }
+      continue;
     }
-  } else {
-    for (int x = 0; x < iWidth; x++) line[x] = pal[s[x]];
-    gfx.pushImage(gifX0 + pDraw->iX, y, iWidth, 1, line);
+    if (spanLength == 0) spanStart = x;
+    line[spanLength++] = pixel.color;
+  }
+  if (spanLength > 0) {
+    pushGifSpan(gifX0 + pDraw->iX + spanStart, y, spanLength, line);
   }
 }
 void clearGifs(){
   if (gifActive){ gif.close(); gifActive = false; }
+  gifScheduleReset(gifSchedule);
 }
 void registerGif(const Widget& w, const char* path){
   clearGifs();
-  gif.begin(GIF_PALETTE_RGB565_BE);   // BE + setSwapBytes(true) del panel; probar LE si los colores fallan
+  // LE produce valores RGB565 nativos; pushGifSpan informa ese tipo a LovyanGFX.
+  gif.begin(GIF_PALETTE_RGB565_LE);
   if (gif.open(path, gifOpen, gifClose, gifRead, gifSeek, gifDraw)){
     gifX0 = w.x; gifY0 = w.y;
     gifActive = true;
@@ -91,7 +104,12 @@ void registerGif(const Widget& w, const char* path){
 }
 void gifTick(){
   if (!gifActive) return;
-  if (!gif.playFrame(false, nullptr)) gif.reset();   // volver a empezar al terminar
+  const uint32_t frameStartedMs = millis();
+  if (!gifScheduleDue(gifSchedule, frameStartedMs)) return;
+  int delayMs = 0;
+  const int result = gif.playFrame(false, &delayMs);
+  gifScheduleAfterFrame(gifSchedule, frameStartedMs, delayMs);
+  if (result <= 0) gif.reset();   // volver a empezar tras respetar el último delay
 }
 
 static void drawText(const Widget& w, const std::string& s, uint32_t col, int size=2){

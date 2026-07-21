@@ -91,6 +91,22 @@ int main() {
   CHECK(gif.path == "/estado-01.gif");
   CHECK(webadminAssetName("FOTO.JPEG").ok());
 
+  // Una URL pública de asset se normaliza al mismo nombre/path seguro que usa
+  // la API. Otras rutas siguen reservadas para API o portal cautivo.
+  AssetNameResult publicJpg = webadminAssetUrlPath("/gato.jpg");
+  CHECK(publicJpg.ok());
+  CHECK(publicJpg.name == "gato.jpg");
+  CHECK(publicJpg.path == "/gato.jpg");
+  AssetNameResult publicGif = webadminAssetUrlPath("/estado-01.gif");
+  CHECK(publicGif.ok());
+  CHECK(publicGif.name == "estado-01.gif");
+  CHECK(!webadminAssetUrlPath("").ok());
+  CHECK(!webadminAssetUrlPath("/").ok());
+  CHECK(!webadminAssetUrlPath("gato.jpg").ok());
+  CHECK(!webadminAssetUrlPath("/carpeta/gato.jpg").ok());
+  CHECK(!webadminAssetUrlPath("/config.json").ok());
+  CHECK(!webadminAssetUrlPath("/api/assets").ok());
+
   checkBadAsset("");
   checkBadAsset(".oculto.gif");
   checkBadAsset("../escape.gif");
