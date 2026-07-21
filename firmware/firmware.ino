@@ -8,6 +8,7 @@
 #include "src/bridge.h"
 #include "src/timekeeper.h"
 #include "src/webui.h"
+#include "src/led.h"
 
 // Ciclo completo: WiFi → fetch del bridge → snapshot en LittleFS → render.
 static BridgeCfg bridgeCfg;
@@ -38,6 +39,7 @@ static void applyConfig(const std::string& cfg) {
 
 void setup() {
   Serial.begin(115200);
+  ledBegin();
   displayBegin();
   storeBegin();
 

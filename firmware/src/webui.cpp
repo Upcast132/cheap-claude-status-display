@@ -2,6 +2,7 @@
 #include "store.h"
 #include "webadmin.h"
 #include "webconfig.h"
+#include "led.h"
 #include <WiFi.h>
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
@@ -26,6 +27,7 @@ static std::atomic<uint32_t> uploadSequence{0};
 static SemaphoreHandle_t assetMutex = nullptr;
 static SemaphoreHandle_t configMutex = nullptr;
 static std::vector<std::string> reservedAssets;
+static constexpr size_t LED_API_MAX_BODY_BYTES = 128;
 
 class SemaphoreGuard {
 public:
@@ -117,6 +119,56 @@ static void collectWifiBody(AsyncWebServerRequest* req, uint8_t* data,
   if (index == 0) req->_tempObject = calloc(total + 1, 1);
   if (req->_tempObject == nullptr) return;
   memcpy(static_cast<uint8_t*>(req->_tempObject) + index, data, len);
+}
+
+static void collectLedBody(AsyncWebServerRequest* req, uint8_t* data,
+                           size_t len, size_t index, size_t total) {
+  if (total == 0 || total > LED_API_MAX_BODY_BYTES) return;
+  if (index > total || len > total - index) return;
+  if (index == 0) req->_tempObject = calloc(total + 1, 1);
+  if (req->_tempObject == nullptr) return;
+  memcpy(static_cast<uint8_t*>(req->_tempObject) + index, data, len);
+}
+
+static void handleLed(AsyncWebServerRequest* req) {
+  const size_t length = req->contentLength();
+  if (length == 0) {
+    sendJson(req, 400, "{\"ok\":false,\"error\":\"body vacio\"}");
+    return;
+  }
+  if (length > LED_API_MAX_BODY_BYTES) {
+    sendJson(req, 413, "{\"ok\":false,\"error\":\"body LED demasiado grande\"}");
+    return;
+  }
+  if (!isJsonContentType(req->contentType())) {
+    sendJson(req, 415,
+             "{\"ok\":false,\"error\":\"Content-Type debe ser application/json\"}");
+    return;
+  }
+  if (req->_tempObject == nullptr) {
+    sendJson(req, 500, "{\"ok\":false,\"error\":\"sin memoria para el body\"}");
+    return;
+  }
+
+  JsonDocument doc;
+  const DeserializationError error = deserializeJson(
+    doc, static_cast<const char*>(req->_tempObject), length);
+  if (error || !doc.is<JsonObject>()) {
+    sendJson(req, 400, "{\"ok\":false,\"error\":\"JSON invalido\"}");
+    return;
+  }
+  JsonVariant stateValue = doc["state"];
+  if (!stateValue.is<const char*>()) {
+    sendJson(req, 400, "{\"ok\":false,\"error\":\"falta state\"}");
+    return;
+  }
+  const std::string state = stateValue.as<const char*>();
+  if (!ledSetActivity(state)) {
+    sendJson(req, 400, "{\"ok\":false,\"error\":\"state desconocido\"}");
+    return;
+  }
+  std::string body = "{\"ok\":true,\"state\":\"" + state + "\"}";
+  sendJson(req, 200, body);
 }
 
 static void saveConfig(AsyncWebServerRequest* req) {
@@ -704,6 +756,8 @@ void webuiBegin() {
     if (snap.empty()) sendJson(req, 404, "{\"error\":\"sin datos\"}");
     else sendJson(req, 200, snap.c_str());
   });
+
+  server.on("/api/led", HTTP_POST, handleLed, nullptr, collectLedBody);
 
   server.on("/api/assets", HTTP_GET, handleAssets);
   server.on("/api/asset", HTTP_GET, handleAssetDownload);

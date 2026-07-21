@@ -100,7 +100,9 @@ LAN confiable (el transporte actual es HTTP local, no HTTPS).
 ## API disponible
 
 Rutas de F12: `GET /`, `GET /api/status`, `GET /api/config`, `POST /api/config`
-y `GET /api/data`. Rutas de F14: `GET /api/assets`, `GET/POST/DELETE
+y `GET /api/data`. El LED de actividad recibe `POST /api/led` con
+`{"state":"thinking|waiting|error|idle"}`; un estado desconocido responde 400
+sin modificar el LED. Rutas de F14: `GET /api/assets`, `GET/POST/DELETE
 /api/asset`, `GET /api/wifi/scan`, `POST /api/wifi` y `DELETE /api/wifi`.
 Las respuestas de configuración son redactadas: token del bridge y claves WiFi
 no se devuelven.
@@ -122,6 +124,14 @@ un **ILI9341 240×320** con rotación horizontal. La configuración efectiva en
 | LCD DC / CS | 2 / 15 |
 | backlight PWM | 27 |
 | CST820 SDA / SCL / INT / RST | 33 / 32 / 21 / 25 |
+| LED RGB R / G / B (common-anode) | 4 / 16 / 17 |
+
+El LED usa PWM invertido porque cada canal se apaga en `HIGH`. `thinking` pulsa
+en cian, `waiting` queda ámbar, `error` parpadea rojo durante tres segundos sin
+reemplazar el estado de fondo e `idle` lo apaga. La animación corre en una tarea
+local y no se detiene durante una consulta HTTP al bridge. El pinout se contrastó
+con la [definición de placa ESP32-2432S024C](https://github.com/rzeldent/platformio-espressif32-sunton/blob/main/esp32-2432S024C.json)
+y la inversión con el [driver de referencia](https://github.com/rzeldent/esp32-smartdisplay/blob/master/src/esp32_smartdisplay.c).
 
 La referencia de documentos de la variante es
 [`jpduhen/CYD_2.4inch_ESP32-2432S024`](https://github.com/jpduhen/CYD_2.4inch_ESP32-2432S024).
