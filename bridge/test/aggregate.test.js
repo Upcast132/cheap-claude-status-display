@@ -26,3 +26,16 @@ test('buildData: con oficial disponible completa semanal y límite', () => {
   assert.deepEqual(d.reset.weekly, { ends_at: '2026-06-19T03:00:00.000Z', source: 'official', available: true });
   assert.deepEqual(d.limit, { weekly_pct: 63, source: 'official', available: true });
 });
+
+test('buildData: el reset 5h oficial tiene prioridad sobre ccusage', () => {
+  const official = { available: true, weekly_pct: 63, weekly_reset_at: '2026-06-19T03:00:00.000Z',
+    block5h_reset_at: '2026-06-14T14:50:00.000Z' };
+  const d = buildData({ usage, reset5h, official, now });
+  assert.deepEqual(d.reset.block5h, { ends_at: '2026-06-14T14:50:00.000Z', source: 'official', available: true });
+});
+
+test('buildData: sin block5h oficial cae al 5h de ccusage', () => {
+  const official = { available: true, weekly_pct: 63, weekly_reset_at: '2026-06-19T03:00:00.000Z' };
+  const d = buildData({ usage, reset5h, official, now });
+  assert.deepEqual(d.reset.block5h, { ends_at: '2026-06-14T15:00:00.000Z', source: 'ccusage', available: true });
+});

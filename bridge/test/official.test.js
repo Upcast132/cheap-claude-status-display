@@ -15,6 +15,15 @@ test('parseRateLimitHeaders: mapea 7d-utilization/reset a weekly_pct + weekly_re
   });
 });
 
+test('parseRateLimitHeaders: incluye el reset 5h oficial cuando está', () => {
+  const r = parseRateLimitHeaders(headers({
+    'anthropic-ratelimit-unified-7d-utilization': '0.52',
+    'anthropic-ratelimit-unified-7d-reset': '1784851200',
+    'anthropic-ratelimit-unified-5h-reset': '1784595000',
+  }));
+  assert.equal(r.block5h_reset_at, '2026-07-21T00:50:00.000Z');   // 19:50 Ecuador (UTC-5)
+});
+
 test('parseRateLimitHeaders: 0% es dato válido (no lo confunde con ausente)', () => {
   const r = parseRateLimitHeaders(headers({ 'anthropic-ratelimit-unified-7d-utilization': '0' }));
   assert.equal(r.available, true);

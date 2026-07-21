@@ -31,9 +31,13 @@ export function parseRateLimitHeaders(get) {
   const raw = Math.round(Number(util) * 100);
   if (!Number.isFinite(raw)) return { available: false };
   const out = { available: true, weekly_pct: Math.min(100, Math.max(0, raw)) };
-  const reset = Number(get('anthropic-ratelimit-unified-7d-reset'));
-  if (Number.isFinite(reset) && reset > 0)
-    out.weekly_reset_at = new Date(reset * 1000).toISOString();
+  const weeklyReset = Number(get('anthropic-ratelimit-unified-7d-reset'));
+  if (Number.isFinite(weeklyReset) && weeklyReset > 0)
+    out.weekly_reset_at = new Date(weeklyReset * 1000).toISOString();
+  // Reset oficial de la ventana corta/5h (el de ccusage no representa la cuota real).
+  const block5hReset = Number(get('anthropic-ratelimit-unified-5h-reset'));
+  if (Number.isFinite(block5hReset) && block5hReset > 0)
+    out.block5h_reset_at = new Date(block5hReset * 1000).toISOString();
   return out;
 }
 
