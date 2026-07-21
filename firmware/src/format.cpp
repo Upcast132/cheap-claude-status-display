@@ -34,15 +34,6 @@ std::string fmtResetLabel(ResetPeriod period, bool hasEndsAt, long secondsRemain
     (period==ResetPeriod::Daily? "diario" : "bloque");
   return std::string("Reset ")+periodLabel+" "+(hasEndsAt? fmtCountdown(secondsRemaining) : "—");
 }
-ResetCountdownLabels fmtResetCountdownLabels(bool dailyAvailable,
-                                              long dailySecondsRemaining,
-                                              bool weeklyAvailable,
-                                              long weeklySecondsRemaining){
-  return {
-    fmtResetLabel(ResetPeriod::Daily, dailyAvailable, dailySecondsRemaining),
-    fmtResetLabel(ResetPeriod::Weekly, weeklyAvailable, weeklySecondsRemaining)
-  };
-}
 long parseIsoUtc(const std::string& iso){
   int Y,M,D,h,m,s;
   if(sscanf(iso.c_str(),"%d-%d-%dT%d:%d:%d",&Y,&M,&D,&h,&m,&s)!=6) return 0;

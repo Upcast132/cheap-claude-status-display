@@ -1,6 +1,55 @@
 #include "webconfig.h"
+#include "resetwidgets.h"
 #include <ArduinoJson.h>
 #include <cstring>
+
+static bool migrateLegacyResetWidgets(JsonObject root) {
+  JsonVariant widgetsValue = root["widgets"];
+  if (!widgetsValue.is<JsonArray>()) return true;
+
+  JsonArrayConst widgets = widgetsValue.as<JsonArrayConst>();
+  bool needsMigration = false;
+  for (JsonObjectConst widget : widgets) {
+    if (std::strcmp(widget["type"] | "", LEGACY_RESET_WIDGET_TYPE) == 0) {
+      needsMigration = true;
+      break;
+    }
+  }
+  if (!needsMigration) return true;
+
+  JsonDocument migratedDoc;
+  JsonArray migrated = migratedDoc.to<JsonArray>();
+  for (JsonVariantConst item : widgets) {
+    if (!item.is<JsonObjectConst>()) {
+      migrated.add(item);
+      continue;
+    }
+    JsonObjectConst widget = item.as<JsonObjectConst>();
+    if (std::strcmp(widget["type"] | "", LEGACY_RESET_WIDGET_TYPE) != 0) {
+      migrated.add(item);
+      continue;
+    }
+
+    const std::string legacyId = std::string(widget["id"] | "");
+    JsonObject daily = migrated.add<JsonObject>();
+    daily.set(widget);
+    daily["id"] = migratedResetId(legacyId, "diario");
+    daily["type"] = DAILY_RESET_WIDGET_TYPE;
+
+    JsonObject weekly = migrated.add<JsonObject>();
+    weekly.set(widget);
+    weekly["id"] = migratedResetId(legacyId, "semanal");
+    weekly["type"] = WEEKLY_RESET_WIDGET_TYPE;
+    if (widget["y"].is<int>() && widget["h"].is<int>()) {
+      weekly["y"] = migratedWeeklyResetY(widget["y"].as<int>(),
+                                          widget["h"].as<int>(),
+                                          WEB_CONFIG_SCREEN_HEIGHT);
+    }
+  }
+  if (migratedDoc.overflowed()) return false;
+  root["widgets"].set(migrated);
+  return !root["widgets"].isNull();
+}
 
 static bool isNonEmptyString(JsonVariantConst value) {
   return value.is<const char*>() && std::strlen(value.as<const char*>()) > 0;
@@ -120,6 +169,8 @@ WebConfigResult webconfigRedact(const std::string& storedJson) {
     return {WebConfigError::InvalidRoot, "", "la raiz de config debe ser un objeto"};
 
   JsonObject root = doc.as<JsonObject>();
+  if (!migrateLegacyResetWidgets(root))
+    return {WebConfigError::NoMemory, "", "sin memoria para migrar widgets"};
   if (root["bridge"].is<JsonObject>())
     root["bridge"]["token"] = "";
   if (root["wifi"].is<JsonArray>()) {
@@ -144,6 +195,9 @@ WebConfigResult webconfigPrepare(const std::string& submittedJson,
     return {WebConfigError::InvalidJson, "", "config JSON invalido"};
   if (!doc.is<JsonObject>())
     return {WebConfigError::InvalidRoot, "", "la raiz de config debe ser un objeto"};
+
+  if (!migrateLegacyResetWidgets(doc.as<JsonObject>()))
+    return {WebConfigError::NoMemory, "", "sin memoria para migrar widgets"};
 
   const char* validationError = validateConfig(doc.as<JsonObjectConst>());
   if (validationError)

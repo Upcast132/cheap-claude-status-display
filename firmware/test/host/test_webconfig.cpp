@@ -55,6 +55,42 @@ int main() {
     "{}");
   CHECK(weeklyScale.ok());
 
+  // GET /api/config migra el reset combinado para que la página muestre dos
+  // widgets separados, sin alterar tamaño, visibilidad ni opciones.
+  WebConfigResult migratedView = webconfigRedact(R"({"widgets":[
+    {"id":"reset","type":"reset_countdown","x":8,"y":120,"w":260,"h":20,
+     "visible":false,"options":{"accent":"orange"}}
+  ]})");
+  CHECK(migratedView.ok());
+  JsonDocument migratedViewDoc;
+  CHECK(!deserializeJson(migratedViewDoc, migratedView.json));
+  JsonArrayConst migratedViewWidgets = migratedViewDoc["widgets"].as<JsonArrayConst>();
+  CHECK_EQ((int)migratedViewWidgets.size(), 2);
+  if (migratedViewWidgets.size() == 2) {
+    CHECK(std::string(migratedViewWidgets[0]["id"] | "") == "reset-diario");
+    CHECK(std::string(migratedViewWidgets[0]["type"] | "") == "reset_diario");
+    CHECK(std::string(migratedViewWidgets[1]["id"] | "") == "reset-semanal");
+    CHECK(std::string(migratedViewWidgets[1]["type"] | "") == "reset_semanal");
+    CHECK_EQ(migratedViewWidgets[0]["w"].as<int>(), migratedViewWidgets[1]["w"].as<int>());
+    CHECK_EQ(migratedViewWidgets[0]["h"].as<int>(), migratedViewWidgets[1]["h"].as<int>());
+    CHECK_EQ(migratedViewWidgets[1]["y"].as<int>(), 144);
+    CHECK(!migratedViewWidgets[0]["visible"].as<bool>());
+    CHECK(!migratedViewWidgets[1]["visible"].as<bool>());
+    CHECK(std::string(migratedViewWidgets[0]["options"]["accent"] | "") == "orange");
+    CHECK(std::string(migratedViewWidgets[1]["options"]["accent"] | "") == "orange");
+  }
+
+  // Un POST proveniente de una página antigua también queda normalizado.
+  WebConfigResult migratedPost = webconfigPrepare(R"({"widgets":[
+    {"id":"legacy","type":"reset_countdown","x":8,"y":120,"w":260,"h":20}
+  ]})", "{}");
+  CHECK(migratedPost.ok());
+  JsonDocument migratedPostDoc;
+  CHECK(!deserializeJson(migratedPostDoc, migratedPost.json));
+  CHECK_EQ((int)migratedPostDoc["widgets"].as<JsonArrayConst>().size(), 2);
+  CHECK(std::string(migratedPostDoc["widgets"][0]["type"] | "") == "reset_diario");
+  CHECK(std::string(migratedPostDoc["widgets"][1]["type"] | "") == "reset_semanal");
+
   CHECK(webconfigPrepare("{", "{}").error == WebConfigError::InvalidJson);
   CHECK(webconfigPrepare("[]", "{}").error == WebConfigError::InvalidRoot);
   CHECK(webconfigRedact("{").error == WebConfigError::InvalidJson);

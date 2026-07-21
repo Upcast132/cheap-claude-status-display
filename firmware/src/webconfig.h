@@ -27,9 +27,11 @@ struct WebConfigResult {
   bool ok() const { return error == WebConfigError::None; }
 };
 
-// Vista segura para GET /api/config: los secretos siempre quedan vacíos.
+// Vista segura y normalizada para GET /api/config: los secretos siempre quedan
+// vacíos y los widgets reset_countdown heredados se separan por periodo.
 WebConfigResult webconfigRedact(const std::string& storedJson);
 
-// Valida el POST y combina únicamente secretos redactados con la config almacenada.
+// Normaliza y valida el POST; combina únicamente secretos redactados con la
+// config almacenada.
 WebConfigResult webconfigPrepare(const std::string& submittedJson,
                                  const std::string& storedJson);

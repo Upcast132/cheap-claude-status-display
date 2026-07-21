@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "resetwidgets.h"
 #include <ArduinoJson.h>
 bool inBounds(const Widget& w){
   return w.x>=0 && w.y>=0 && w.w>0 && w.h>0 && w.x+w.w<=SCREEN_W && w.y+w.h<=SCREEN_H;
@@ -58,7 +59,20 @@ bool parseLayout(const std::string& json, std::vector<Widget>& out){
     w.id=std::string(o["id"]|""); w.type=std::string(o["type"]|"");
     w.x=o["x"]|0; w.y=o["y"]|0; w.w=o["w"]|0; w.h=o["h"]|0;
     if (o["options"].is<JsonObjectConst>()){ std::string s; serializeJson(o["options"], s); w.opt=s; }
-    out.push_back(w);
+    if (w.type == LEGACY_RESET_WIDGET_TYPE) {
+      Widget daily = w;
+      daily.id = migratedResetId(w.id, "diario");
+      daily.type = DAILY_RESET_WIDGET_TYPE;
+      out.push_back(daily);
+
+      Widget weekly = w;
+      weekly.id = migratedResetId(w.id, "semanal");
+      weekly.type = WEEKLY_RESET_WIDGET_TYPE;
+      weekly.y = migratedWeeklyResetY(w.y, w.h, SCREEN_H);
+      out.push_back(weekly);
+    } else {
+      out.push_back(w);
+    }
   }
   return true;
 }

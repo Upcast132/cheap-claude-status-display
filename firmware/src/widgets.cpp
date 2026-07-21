@@ -103,6 +103,14 @@ static void drawBar(const Widget& w, double frac){
   gfx.fillRect(w.x+1,w.y+1,(int)((w.w-2)*frac),w.h-2,C(126,231,135));
 }
 
+static void drawResetWidget(const Widget& w, ResetPeriod period,
+                            bool available, const std::string& endsAt,
+                            long now) {
+  const long ends = parseIsoUtc(endsAt);
+  drawText(w, fmtResetLabel(period, available && ends != 0, ends - now),
+           C(240,136,62), 2);
+}
+
 void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now, long last){
   clearGifs();
   gfx.fillScreen(C(13,17,23));
@@ -119,17 +127,10 @@ void renderWidgets(const std::vector<Widget>& ws, const ClaudeData& d, long now,
     else if(t=="modelo_top")   drawText(w, "Modelo: "+d.topModelDisplay, C(210,168,255));
     else if(t=="sesiones")     drawText(w, "Sesiones "+std::to_string(d.sessionsToday), C(201,209,217));
     else if(t=="costo")        { char b[24]; snprintf(b,sizeof b,"$%.2f", d.dailyCost); drawText(w, std::string(b)+" eq", C(139,148,158)); }
-    else if(t=="reset_countdown"){
-      long dailyEnds = parseIsoUtc(d.block5hEndsAt);
-      long weeklyEnds = parseIsoUtc(d.weeklyEndsAt);
-      ResetCountdownLabels labels = fmtResetCountdownLabels(
-        d.block5hAvailable && dailyEnds!=0, dailyEnds-now,
-        d.weeklyAvailable && weeklyEnds!=0, weeklyEnds-now);
-      drawText(w, labels.daily, C(240,136,62), 1);
-      Widget second = w;
-      second.y += 10;
-      drawText(second, labels.weekly, C(240,136,62), 1);
-    }
+    else if(t=="reset_diario") drawResetWidget(
+      w, ResetPeriod::Daily, d.block5hAvailable, d.block5hEndsAt, now);
+    else if(t=="reset_semanal") drawResetWidget(
+      w, ResetPeriod::Weekly, d.weeklyAvailable, d.weeklyEndsAt, now);
     else if(t=="reloj"){ time_t tt=now; struct tm* lt=localtime(&tt); char b[8]; strftime(b,sizeof b,"%H:%M",lt); drawText(w,b,C(139,148,158)); }
     else if(t=="ultima_actualizacion") drawText(w, last? fmtAgo(now-last):"sin datos", C(139,148,158),1);
     else if(t=="texto")        drawText(w, optStr(w,"text"), C(201,209,217));

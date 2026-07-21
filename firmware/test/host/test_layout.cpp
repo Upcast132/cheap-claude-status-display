@@ -35,6 +35,56 @@ int main(){
     {"id":"bad-visible","type":"texto","x":0,"y":0,"w":1,"h":1,"visible":"false"}
   ]})", visibility));
   CHECK(!parseLayout("{", visibility));
+
+  // Compatibilidad: el widget combinado anterior se expande a dos resets
+  // independientes, con exactamente el mismo tamaño y opciones visuales.
+  std::vector<Widget> migratedResets;
+  CHECK(parseLayout(R"({"widgets":[
+    {"id":"reset","type":"reset_countdown","x":8,"y":120,"w":260,"h":20,
+     "visible":false,"options":{"accent":"orange"}}
+  ]})", migratedResets));
+  CHECK_EQ((int)migratedResets.size(), 2);
+  if (migratedResets.size() == 2) {
+    CHECK(migratedResets[0].id == "reset-diario");
+    CHECK(migratedResets[0].type == "reset_diario");
+    CHECK(migratedResets[1].id == "reset-semanal");
+    CHECK(migratedResets[1].type == "reset_semanal");
+    CHECK_EQ(migratedResets[0].x, migratedResets[1].x);
+    CHECK_EQ(migratedResets[0].w, migratedResets[1].w);
+    CHECK_EQ(migratedResets[0].h, migratedResets[1].h);
+    CHECK_EQ(migratedResets[0].y, 120);
+    CHECK_EQ(migratedResets[1].y, 144);
+    CHECK(!migratedResets[0].visible && !migratedResets[1].visible);
+    CHECK(migratedResets[0].opt == migratedResets[1].opt);
+  }
+
+  // Los tipos nuevos ya separados no se duplican ni cambian de geometría.
+  std::vector<Widget> explicitResets;
+  CHECK(parseLayout(R"({"widgets":[
+    {"id":"daily","type":"reset_diario","x":8,"y":120,"w":260,"h":20},
+    {"id":"weekly","type":"reset_semanal","x":8,"y":144,"w":260,"h":20}
+  ]})", explicitResets));
+  CHECK_EQ((int)explicitResets.size(), 2);
+  if (explicitResets.size() == 2) {
+    CHECK(explicitResets[0].id == "daily");
+    CHECK(explicitResets[1].id == "weekly");
+    CHECK_EQ(explicitResets[0].w, explicitResets[1].w);
+    CHECK_EQ(explicitResets[0].h, explicitResets[1].h);
+  }
+
+  // Si no cabe debajo, la migración ubica el segundo widget arriba sin salirse.
+  std::vector<Widget> bottomReset;
+  CHECK(parseLayout(R"({"widgets":[
+    {"id":"reset","type":"reset_countdown","x":8,"y":216,"w":260,"h":20}
+  ]})", bottomReset));
+  CHECK_EQ((int)bottomReset.size(), 2);
+  if (bottomReset.size() == 2) {
+    CHECK_EQ(bottomReset[0].y, 216);
+    CHECK_EQ(bottomReset[1].y, 192);
+    CHECK(inBounds(bottomReset[0]));
+    CHECK(inBounds(bottomReset[1]));
+  }
+
   // parseWifiNets: redes {ssid,pass} del config.json
   const char* cfgWifi = R"({"wifi":[{"ssid":"casa","pass":"secreta"},{"ssid":"taller","pass":""}]})";
   std::vector<std::pair<std::string,std::string>> nets;
